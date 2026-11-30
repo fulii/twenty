@@ -8,6 +8,7 @@ cd "$(dirname "$0")"
 . ../lib.sh
 need CM_SHA KUBECONFIG CM_CLUSTER_NAMESPACE CM_CLUSTER_REGISTRY
 need TWENTY_APP_SECRET TWENTY_DB_PASSWORD TWENTY_TRUSTED_PROXY_SECRET
+google_flags=$(google_modes)
 pod_up client
 
 if grep -Fqx "$CM_SHA" <<<"$(image_tags)"; then
@@ -17,16 +18,13 @@ else
 fi
 
 # Workspace secrets into the Secret, on stdin and never on a command line.
-# With a Google client: Google sign-in, Gmail and Calendar, and no passwords.
-google=false
-[[ -n ${GOOGLE_CLIENT_ID:-} && -n ${GOOGLE_CLIENT_SECRET:-} ]] && google=true
 written=$({
   printf 'app_secret=%s\n' "$TWENTY_APP_SECRET"
   printf 'db_password=%s\n' "$TWENTY_DB_PASSWORD"
   printf 'db_url=postgres://twenty:%s@twenty-db:5432/twenty\n' "$TWENTY_DB_PASSWORD"
   printf 'trusted_proxy_secret=%s\n' "$TWENTY_TRUSTED_PROXY_SECRET"
   printf 'google_client_id=%s\ngoogle_client_secret=%s\n' "${GOOGLE_CLIENT_ID:-}" "${GOOGLE_CLIENT_SECRET:-}"
-  printf 'auth_google_enabled=%s\nauth_password_enabled=%s\n' "$google" "$([[ $google == true ]] && echo false || echo true)"
+  printf '%s\n' "$google_flags"
   # Only when set: Twenty treats an empty key as a configured one.
   [[ -z ${ANTHROPIC_API_KEY:-} ]] || printf 'anthropic_api_key=%s\n' "$ANTHROPIC_API_KEY"
 } | k create secret generic twenty --from-env-file=/dev/stdin --dry-run=client -o yaml | k apply -f -)

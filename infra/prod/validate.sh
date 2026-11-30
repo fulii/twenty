@@ -16,7 +16,15 @@ fail() {
 for deployment in twenty-server twenty-worker; do
   running=$(k get deployment "$deployment" -o jsonpath='{.spec.template.spec.containers[0].image} {.status.updatedReplicas}/{.status.availableReplicas}')
   [[ $running == "$(image) 1/1" ]] || fail "$deployment runs ${running:-nothing}, not $(image) available"
-  echo "ok    $deployment runs $(image)"
+  k exec "deployment/$deployment" -- sh -ec '
+    case "$MESSAGING_PROVIDER_GMAIL_ENABLED" in
+      true) test -n "$AUTH_GOOGLE_CLIENT_ID" && test -n "$AUTH_GOOGLE_CLIENT_SECRET" &&
+        test "$AUTH_GOOGLE_APIS_CALLBACK_URL" = "${SERVER_URL%/}/auth/google-apis/get-access-token" || exit 1 ;;
+      false) test -z "$AUTH_GOOGLE_CLIENT_ID" && test -z "$AUTH_GOOGLE_CLIENT_SECRET" || exit 1 ;;
+      *) exit 1 ;;
+    esac
+  ' || fail "$deployment Gmail configuration is inconsistent"
+  echo "ok    $deployment runs $(image); Gmail settings consistent (no mailbox access)"
 done
 
 pod_up client

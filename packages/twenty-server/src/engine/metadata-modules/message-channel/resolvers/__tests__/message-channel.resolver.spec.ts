@@ -194,3 +194,47 @@ describe('MessageChannelResolver connectedAccount', () => {
     });
   });
 });
+
+describe('MessageChannelResolver shared Google evidence folder', () => {
+  it.each([null, { id: 'folder' }])(
+    'returns only availability, never account data',
+    async (folder) => {
+      const findOne = jest.fn().mockResolvedValue(folder);
+      const resolver = new MessageChannelResolver(
+        {} as never,
+        {} as never,
+        {} as never,
+        { findOne } as never,
+        {} as never,
+      );
+
+      await expect(
+        resolver.isSharedGoogleMessageFolder(
+          { id: WORKSPACE_ID } as WorkspaceEntity,
+          'channel',
+          'folder',
+        ),
+      ).resolves.toBe(folder !== null);
+      expect(findOne).toHaveBeenCalledWith(WORKSPACE_ID, {
+        select: { id: true },
+        where: {
+          id: 'folder',
+          messageChannelId: 'channel',
+          isSynced: true,
+          pendingSyncAction: 'NONE',
+          messageChannel: {
+            workspaceId: WORKSPACE_ID,
+            type: 'EMAIL',
+            isSyncEnabled: true,
+            visibility: 'SHARE_EVERYTHING',
+            connectedAccount: {
+              workspaceId: WORKSPACE_ID,
+              provider: 'google',
+              archivedAt: expect.objectContaining({ _type: 'isNull' }),
+            },
+          },
+        },
+      });
+    },
+  );
+});

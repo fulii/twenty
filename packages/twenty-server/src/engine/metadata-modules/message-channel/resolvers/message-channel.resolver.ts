@@ -11,7 +11,7 @@ import {
 import { PermissionFlagType } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
 
-import { Not } from 'typeorm';
+import { IsNull, Not } from 'typeorm';
 
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
@@ -43,7 +43,9 @@ import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filt
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
 import {
+  ConnectedAccountProvider,
   MessageChannelPendingGroupEmailsAction,
+  MessageChannelVisibility,
   MessageChannelSyncStage,
   MessageChannelType,
   MessageFolderPendingSyncAction,
@@ -154,6 +156,48 @@ export class MessageChannelResolver {
       });
 
     return buildPublicConnectedAccount(account);
+  }
+
+  // An installed app can verify a known folder without listing accounts or obtaining mailbox credentials.
+  @Query(() => Boolean)
+  @UseGuards(
+    AccessPolicyGuard({
+      authPrincipals: {
+        userSession: false,
+        apiKey: false,
+        oauthClient: false,
+        application: true,
+      },
+      requiredPermissionFlags: [],
+    }),
+  )
+  async isSharedGoogleMessageFolder(
+    @AuthWorkspace() workspace: WorkspaceEntity,
+    @Args('channelId', { type: () => UUIDScalarType }) channelId: string,
+    @Args('folderId', { type: () => UUIDScalarType }) folderId: string,
+  ): Promise<boolean> {
+    const folder = await this.messageFolderRepository.findOne(workspace.id, {
+      select: { id: true },
+      where: {
+        id: folderId,
+        messageChannelId: channelId,
+        isSynced: true,
+        pendingSyncAction: MessageFolderPendingSyncAction.NONE,
+        messageChannel: {
+          workspaceId: workspace.id,
+          type: MessageChannelType.EMAIL,
+          isSyncEnabled: true,
+          visibility: MessageChannelVisibility.SHARE_EVERYTHING,
+          connectedAccount: {
+            workspaceId: workspace.id,
+            provider: ConnectedAccountProvider.GOOGLE,
+            archivedAt: IsNull(),
+          },
+        },
+      },
+    });
+
+    return isDefined(folder);
   }
 
   @Query(() => [MessageChannelDTO])

@@ -5,6 +5,20 @@ infra=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# OAuth modes are checked without contacting Google or running a deployment.
+check_google() (
+  unset GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET TWENTY_GOOGLE_MESSAGING_ONLY
+  . "$infra/lib.sh"
+  [[ $(google_modes) == $'gmail_enabled=false\nauth_google_enabled=false\nauth_password_enabled=true' ]]
+  GOOGLE_CLIENT_ID=fixture
+  ! google_modes >/dev/null 2>&1 || exit 1
+  GOOGLE_CLIENT_SECRET=fixture
+  [[ $(google_modes) == $'gmail_enabled=true\nauth_google_enabled=true\nauth_password_enabled=false' ]]
+  TWENTY_GOOGLE_MESSAGING_ONLY=true
+  [[ $(google_modes) == $'gmail_enabled=true\nauth_google_enabled=false\nauth_password_enabled=true' ]]
+)
+check_google
+
 # The fake answers from the files of $FAKE and writes every call to $FAKE/calls.
 mkdir "$work/bin"
 cat >"$work/bin/kubectl" <<'FAKE'

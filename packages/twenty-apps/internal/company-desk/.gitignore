@@ -1,0 +1,6 @@
+node_modules/
+.yarn/
+.twenty/
+build/
+.env*
+src/project-binding.json

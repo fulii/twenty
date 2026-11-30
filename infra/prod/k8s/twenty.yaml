@@ -190,8 +190,8 @@ spec:
             # Its address behind famiglia (fulii/famiglia apps.yaml): the app, its API,
             # OAuth callbacks and links all live under /twenty.
             - {name: SERVER_URL, value: https://fam.fuli.dev/twenty}
-            # Google sign-in, Gmail and Calendar once GOOGLE_CLIENT_ID/SECRET are
-            # workspace secrets; passwords are off then (deploy.sh).
+            - {name: SERVER_INTERNAL_URL, value: http://twenty-server:3000/twenty}
+            # Gmail-only mode preserves existing sign-in and leaves Calendar off.
             - name: AUTH_GOOGLE_ENABLED
               valueFrom: {secretKeyRef: {name: twenty, key: auth_google_enabled}}
             - name: AUTH_PASSWORD_ENABLED
@@ -203,7 +203,7 @@ spec:
             - {name: AUTH_GOOGLE_CALLBACK_URL, value: https://fam.fuli.dev/twenty/auth/google/redirect}
             - {name: AUTH_GOOGLE_APIS_CALLBACK_URL, value: https://fam.fuli.dev/twenty/auth/google-apis/get-access-token}
             - name: MESSAGING_PROVIDER_GMAIL_ENABLED
-              valueFrom: {secretKeyRef: {name: twenty, key: auth_google_enabled}}
+              valueFrom: {secretKeyRef: {name: twenty, key: gmail_enabled}}
             - name: CALENDAR_PROVIDER_GOOGLE_ENABLED
               valueFrom: {secretKeyRef: {name: twenty, key: auth_google_enabled}}
             - {name: REDIS_URL, value: redis://twenty-redis:6379}
@@ -285,8 +285,8 @@ spec:
           env:
             - {name: NODE_PORT, value: "3000"}
             - {name: SERVER_URL, value: https://fam.fuli.dev/twenty}
-            # Google sign-in, Gmail and Calendar once GOOGLE_CLIENT_ID/SECRET are
-            # workspace secrets; passwords are off then (deploy.sh).
+            - {name: SERVER_INTERNAL_URL, value: http://twenty-server:3000/twenty}
+            # Gmail-only mode preserves existing sign-in and leaves Calendar off.
             - name: AUTH_GOOGLE_ENABLED
               valueFrom: {secretKeyRef: {name: twenty, key: auth_google_enabled}}
             - name: AUTH_PASSWORD_ENABLED
@@ -298,7 +298,7 @@ spec:
             - {name: AUTH_GOOGLE_CALLBACK_URL, value: https://fam.fuli.dev/twenty/auth/google/redirect}
             - {name: AUTH_GOOGLE_APIS_CALLBACK_URL, value: https://fam.fuli.dev/twenty/auth/google-apis/get-access-token}
             - name: MESSAGING_PROVIDER_GMAIL_ENABLED
-              valueFrom: {secretKeyRef: {name: twenty, key: auth_google_enabled}}
+              valueFrom: {secretKeyRef: {name: twenty, key: gmail_enabled}}
             - name: CALENDAR_PROVIDER_GOOGLE_ENABLED
               valueFrom: {secretKeyRef: {name: twenty, key: auth_google_enabled}}
             - {name: REDIS_URL, value: redis://twenty-redis:6379}
