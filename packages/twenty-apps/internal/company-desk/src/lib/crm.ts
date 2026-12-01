@@ -40,12 +40,18 @@ export const targets = async (value: unknown) => {
   return {projectId, companyId, opportunityId};
 };
 export type Evidence = { key: string; revision: string; url?: string; label?: string; correlation?: string; suggest: () => Promise<Draft> };
+type Targets = Awaited<ReturnType<typeof targets>>;
+// A replay into another project must fail loudly, never return the original item.
+const sameSelection = (item: Item, selected: Targets) => {
+  if (item.projectId !== selected.projectId || item.companyId !== selected.companyId || item.opportunityId !== selected.opportunityId) throw new Error('This evidence already belongs to a different selection. Open the existing item.');
+  return item;
+};
 export const intake = async (source: Evidence, selection: unknown, member: string) => {
   const id = sourceId(source.key), existing = await lookup(id);
   if (existing && source.correlation && existing.sourceRevision !== source.revision) throw new Error('Promotion ID already used for a different proposal.');
-  if (existing?.sourceRevision === source.revision) return existing;
   const selected = await targets(selection);
-  if (existing && (existing.projectId !== selected.projectId || existing.companyId !== selected.companyId || existing.opportunityId !== selected.opportunityId)) throw new Error('This evidence already belongs to a different selection. Open the existing item.');
+  if (existing) sameSelection(existing, selected);
+  if (existing?.sourceRevision === source.revision) return existing;
   const suggestion = await source.suggest();
   const evidence = {sourceRevision: source.revision, lastEvidenceBy: member,
     sourceDraft: [suggestion.title, suggestion.outcome, suggestion.options, suggestion.nextAction].filter(Boolean).join('\n\n'),
@@ -58,7 +64,7 @@ export const intake = async (source: Evidence, selection: unknown, member: strin
     }})).createRoadmapItem;
   } catch (error) {
     const winner = await lookup(id);
-    if (winner && winner.sourceRevision === source.revision) return winner;
+    if (winner && winner.sourceRevision === source.revision) return sameSelection(winner, selected);
     throw error;
   }
 };

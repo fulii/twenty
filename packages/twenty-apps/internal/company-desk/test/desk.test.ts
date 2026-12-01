@@ -52,7 +52,9 @@ test('selected intake, sync event, signed-in review, frozen handoff and selected
         projection: { delivery: Snapshot | null; outcome: string };
       }
     >(),
-    values = new Map<string, unknown>();
+    values = new Map<string, unknown>(),
+    // Lookups that miss once, as when a concurrent create lands between lookup and create.
+    racing = new Set<string>();
   const calls: string[] = [],
     posted: string[] = [];
   let sourceVersion = 1,
@@ -152,7 +154,8 @@ test('selected intake, sync event, signed-in review, frozen handoff and selected
       values.set(v.input.key, v.input.value);
       return ok({ setAppKeyValue: v.input });
     }
-    if (q.includes('roadmapItem(filter:')) return ok({ roadmapItem: rows.get(v.id) ?? null });
+    if (q.includes('roadmapItem(filter:'))
+      return ok({ roadmapItem: racing.delete(v.id) ? null : (rows.get(v.id) ?? null) });
     if (q.includes('createRoadmapItem(')) {
       if (rows.has(v.data.id)) return json({ errors: [{ message: 'Duplicate PK' }] });
       const row = {
@@ -300,6 +303,20 @@ test('selected intake, sync event, signed-in review, frozen handoff and selected
   };
   await run({ action: 'intake', kind: 'promotion', proposal: promotion, targets });
   await run({ action: 'intake', kind: 'promotion', proposal: promotion, targets });
+  assert.equal(rows.size, 2);
+  const promoted = sourceId(`promotion:${promotion.correlationId}`),
+    elsewhere = { projectId: id(30), companyId: company };
+  await assert.rejects(
+    run({ action: 'intake', kind: 'promotion', proposal: promotion, targets: elsewhere }),
+    /different selection/,
+  );
+  racing.add(promoted);
+  await assert.rejects(
+    run({ action: 'intake', kind: 'promotion', proposal: promotion, targets: elsewhere }),
+    /different selection/,
+  );
+  assert.equal(racing.size, 0);
+  assert.equal(rows.get(promoted)?.projectId, project);
   assert.equal(rows.size, 2);
   await assert.rejects(
     run({
