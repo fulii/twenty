@@ -3,16 +3,23 @@ import { brief, deliverySnapshot, fields, httpUrl, text, uuid, type Fields, type
 import { change, gql, link, recordUrl, type Frozen, type Item } from './crm.ts';
 import { splitList } from './evidence.ts';
 
-const projection = (item: Item) => ({ schema: 'company-reference.v1', itemId: item.id, itemUrl: recordUrl('roadmapItem', item.id),
+// Verified service snapshots live in KV; the CRM delivery fields are a member-writable display mirror.
+const deliveryKey = (itemId: string) => `delivery:${uuid(itemId)}`;
+const verifiedDelivery = async (itemId: string) => {
+  const stored = await kv.get<Snapshot>(deliveryKey(itemId));
+  return stored ? deliverySnapshot(stored, itemId, uuid(process.env.DESK_CM_WORKSPACE_ID)) : null;
+};
+const projection = (item: Item, delivery: Snapshot | null) => ({ schema: 'company-reference.v1', itemId: item.id, itemUrl: recordUrl('roadmapItem', item.id),
   correlationId: item.correlation ? uuid(item.correlation) : null, title: text(item.name, 'title', 200), outcome: text(item.outcome, 'outcome'),
-  nextAction: text(item.nextAction, 'next action'), origin: 'twenty', updatedAt: item.updatedAt, delivery: item.delivery ? deliverySnapshot(item.delivery, item.id, uuid(process.env.DESK_CM_WORKSPACE_ID)) : null });
+  nextAction: text(item.nextAction, 'next action'), origin: 'twenty', updatedAt: item.updatedAt, delivery });
 type Reference = ReturnType<typeof projection>;
 type Shared = {revision: number; projection: Reference};
 export const shareReference = async (item: Item, explicit: boolean): Promise<Reference | undefined> => {
   const {companyReference: shared} = await gql<{companyReference: Shared | null}>('query($id:UUID!){companyReference(filter:{id:{eq:$id}}){revision projection}}', {id:item.id});
-  if (!explicit && (!shared || !item.delivery || (shared.projection.delivery?.version ?? 0) >= item.delivery.version)) return;
+  const delivery = await verifiedDelivery(item.id);
+  if (!explicit && (!shared || !delivery || (shared.projection.delivery?.version ?? 0) >= delivery.version)) return;
   // Refresh only technical evidence. Later edits to business text need a new explicit share.
-  const next = explicit ? projection(item) : {...shared!.projection, updatedAt:item.updatedAt, delivery:deliverySnapshot(item.delivery, item.id, uuid(process.env.DESK_CM_WORKSPACE_ID))};
+  const next = explicit ? projection(item, delivery) : {...shared!.projection, updatedAt:item.updatedAt, delivery};
   if (shared) {
     if ((shared.projection.delivery?.version ?? 0) > (next.delivery?.version ?? 0)) throw new Error('A newer delivery is already shared. Reopen this item.');
     const {updateCompanyReferences} = await gql<{updateCompanyReferences:{id:string}[]}>('mutation($filter:CompanyReferenceFilterInput!,$data:CompanyReferenceUpdateInput!){updateCompanyReferences(filter:$filter,data:$data){id}}', {filter:{id:{eq:item.id},revision:{eq:shared.revision}},data:{name:next.title,projection:next,revision:shared.revision + 1}});
@@ -53,10 +60,10 @@ export const sendOrRefresh = async (item: Item, action: 'dispatch'|'retry'|'refr
   if (response.status === 409) throw new Error('Delivery has a conflicting brief. Check the original ticket before taking action.');
   if (!response.ok) throw new Error(`Delivery service returned ${response.status}. The approval is retained for retry.`);
   const snapshot = deliverySnapshot(await response.json(),item.id,workspaceId);
-  if (snapshot.version >= item.deliveryVersion) {
-    const advanced=snapshot.version>item.deliveryVersion;
-    item=await change(item,{...(advanced?deliveryUpdate(snapshot):{}),deliveryCheckedAt:new Date().toISOString()}, {deliveryVersion:{eq:item.deliveryVersion}});
-  }
+  const stored = await verifiedDelivery(item.id);
+  const verified = stored && stored.version >= snapshot.version ? stored : snapshot;
+  if (verified === snapshot) await kv.set(deliveryKey(item.id), snapshot);
+  item=await change(item,{...deliveryUpdate(verified),deliveryCheckedAt:new Date().toISOString()}, {deliveryVersion:{eq:item.deliveryVersion}});
   await shareReference(item,false);
-  return `Delivery version ${item.deliveryVersion}. Open the item for its separate hold, PR, merge, ship and validation evidence.`;
+  return `Delivery version ${verified.version}. Open the item for its separate hold, PR, merge, ship and validation evidence.`;
 };

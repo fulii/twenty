@@ -294,6 +294,23 @@ test('selected intake, sync event, signed-in review, frozen handoff and selected
   assert.equal(references.get(itemId)?.projection.outcome, proposal.outcome);
   assert.equal(references.get(itemId)?.projection.delivery?.version, 3);
   assert.equal(item.delivery?.lastDecision?.id, 'hold-one');
+  // A member with update rights edits the mirrored delivery fields directly.
+  const forged = {
+    ...snapshot(),
+    version: 99,
+    ship: { sha: 'f0f', environment: 'demo', url: link('forged-ship') },
+    validation: { sha: 'f0f', environment: 'demo', url: link('forged-check') },
+  };
+  Object.assign(item, { delivery: forged, deliveryVersion: 99 });
+  cmVersion = 4;
+  confirmedShip = true;
+  await run({ action: 'refresh', itemId });
+  assert.deepEqual(references.get(itemId)?.projection.delivery, snapshot());
+  assert.equal(item.deliveryVersion, 4);
+  assert.deepEqual(item.delivery, snapshot());
+  Object.assign(item, { delivery: forged, deliveryVersion: 99 });
+  await run({ action: 'share', itemId, confirm: true });
+  assert.deepEqual(references.get(itemId)?.projection.delivery, snapshot());
   const promotion = {
     schema: 'company-proposal.v1',
     correlationId: id(25),
