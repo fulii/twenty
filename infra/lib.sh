@@ -13,6 +13,18 @@ need() {
   done
 }
 
+# Return feature flags only; the OAuth client pair stays on the deployer's stdin.
+google_modes() {
+  local gmail=false signin=false mode=${TWENTY_GOOGLE_MESSAGING_ONLY:-false}
+  [[ $mode == true || $mode == false ]] || { echo 'invalid Google messaging mode' >&2; return 1; }
+  if [[ -n ${GOOGLE_CLIENT_ID:-} || -n ${GOOGLE_CLIENT_SECRET:-} ]]; then
+    [[ -n ${GOOGLE_CLIENT_ID:-} && -n ${GOOGLE_CLIENT_SECRET:-} ]] || { echo 'provide both Google OAuth client fields' >&2; return 1; }
+    gmail=true
+    [[ $mode == true ]] || signin=true
+  fi
+  printf 'gmail_enabled=%s\nauth_google_enabled=%s\nauth_password_enabled=%s\n' "$gmail" "$signin" "$([[ $signin == true ]] && echo false || echo true)"
+}
+
 # kubectl, in the one namespace the environment is given.
 k() {
   kubectl --namespace "$CM_CLUSTER_NAMESPACE" "$@"

@@ -1,9 +1,7 @@
 # Dependencies
 
 This repository is diss's fork of Twenty (twentyhq/twenty). Its one dependency
-is **Twenty itself**: everything under `packages/`, the lockfile, `.nvmrc` and
-the Dockerfile's pins are upstream's, and move only when upstream moves them.
-The only pins of ours are the images in `infra/prod/k8s/`.
+is **Twenty itself**: the monorepo lockfile, `.nvmrc` and the Dockerfile's pins move with upstream. Fork-owned pins are the images in `infra/prod/k8s/` and the isolated native company desk's SDK/CLI in `packages/twenty-apps/internal/company-desk/`.
 
 ## Ecosystems
 
@@ -55,6 +53,7 @@ The only pins of ours are the images in `infra/prod/k8s/`.
     workspace URL's own path, `useRedirectToDefaultDomain` onto `BASE_PATH`,
     redirect callers pass `getAppPathname()`, and a workspace URL is compared
     with the current page by `new URL(url).origin`, never by slicing it.
+  - **Native company roadmap and intake**: preserve `packages/twenty-apps/internal/company-desk/`, the metadata resolver `isSharedGoogleMessageFolder`, its tests, and server/worker Gmail-only flags and private API routing. Keep installed object/field/role IDs and provider-thread identity stable. On every release merge, match the app's `twenty`, `twenty-sdk` and `twenty-client-sdk` pins to the merged packages, update its own Yarn lock, then run the `company-desk` check. Its offline native build checks both linked roadmap views, scope/role declarations and commands; synthetic intake/approval/replay/status/partner-export exercises the connector contracts. No real records, schema writes or mailbox access in this gate.
   - `infra/` and `.codingmonkey/`, which upstream does not have.
 - After resolving, check that every file the fork changed since the last
   release (`git diff --name-status twenty/v<old> HEAD -- packages/`, taken

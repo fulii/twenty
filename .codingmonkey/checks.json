@@ -20,5 +20,24 @@
       "tsconfig.base.json",
       ".codingmonkey/check.sh"
     ]
+  },
+  {
+    "name": "company-desk",
+    "command": "cd packages/twenty-apps/internal/company-desk && export PATH=\"$PWD/../../../../.codingmonkey/bin:$PATH\" && yarn install --immutable && (test -f src/project-binding.json || yarn bind-project 40000000-0000-4000-8000-000000000001) && yarn typecheck && yarn test && yarn test:manifest",
+    "timeoutMs": 120000,
+    "paths": [
+      "packages/twenty-apps/internal/company-desk/**",
+      ".codingmonkey/checks.json",
+      "packages/twenty-sdk/**",
+      "packages/twenty-cli/**",
+      "packages/twenty-client-sdk/**",
+      "packages/twenty-shared/**",
+      "packages/twenty-server/src/engine/metadata-modules/message-channel/**",
+      "packages/twenty-server/src/modules/messaging/**",
+      ".codingmonkey/dependencies.md",
+      "package.json",
+      "yarn.lock",
+      ".nvmrc"
+    ]
   }
 ]
