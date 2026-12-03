@@ -79,6 +79,10 @@ is **Twenty itself**: the monorepo lockfile, `.nvmrc` and the Dockerfile's pins 
   `git diff --cached --name-status twenty/v<new>` lists only fork files
   (carried renames included), `infra/` and `.codingmonkey/`; check out
   anything else from the tag, and delete what the tag does not have.
+- `main`'s history holds a merge of `twenty/v2.66.2` (9115f160c8) and its
+  revert (8ac998e65c), so `--is-ancestor` reports v2.66.2 as merged while
+  the code is v2.65.1. Merge v2.66.x by `git revert 8ac998e65c` first, then
+  merge the newest v2.66 tag, then run the `git diff --cached` check above.
 - Node: upstream's `.nvmrc`, `engines.node` and the Dockerfile's `node` base
   image move together with the release. The checks run on the worker's Node,
   which must satisfy `engines.node`.
