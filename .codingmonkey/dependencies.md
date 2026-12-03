@@ -27,14 +27,10 @@ is **Twenty itself**: the monorepo lockfile, `.nvmrc` and the Dockerfile's pins 
 - Which release: the newest whose `twenty`, `twenty-sdk` and
   `twenty-client-sdk` are on npm (the `version` of `packages/twenty-cli`,
   `twenty-sdk`, `twenty-client-sdk` at the tag; `npm view twenty-sdk@<v>
-  version`). Upstream publishes them after tagging, and the company desk's
-  manifest check fails until its pins equal the merged packages.
-- **`main` carries a reverted merge of v2.66.2** (`git log --grep 'Revert
-  "Merge Twenty v2.66.2"'`): its SDK 2.66.0 was not on npm. The release on
-  `main` is still v2.63.0, though `merge-base --is-ancestor` says every tag up
-  to v2.66.2 is merged. Before merging v2.66.x or later, `git revert` that
-  revert commit, then merge the newest tag: a merge alone would skip
-  everything up to v2.66.2. Remove this note once that has merged.
+  version`) and, for `twenty`, older than `.yarnrc.yml`'s `npmMinimalAgeGate`
+  (`npm view twenty time`; Yarn quarantines it otherwise — only the two SDKs
+  are preapproved). Upstream publishes them after tagging, and the company
+  desk's manifest check fails until its pins equal the merged packages.
 - Update: fetch the newest tag and **merge** it into `main`
   (`git merge --no-ff twenty/v<x.y.z>`). Never rebase and never cherry-pick:
   `main` is shared, and a merge keeps our commits as they are. One release per
@@ -157,24 +153,20 @@ examples) — nothing here builds or deploys them; they move with the release.
 - **Every npm package, Node and the Dockerfile's pins, on their own**: held
   by upstream; they move only with a Twenty release. Lift: never — merge the
   release that carries them.
-- **Twenty v2.64.0 to v2.66.2** (newest: `twenty/v2.66.2`): v2.66.x
-  carries `twenty`, `twenty-sdk` and `twenty-client-sdk` 2.66.0, which are
-  not on npm (newest published: 2.65.0), so the company desk cannot pin the
-  merged release and its manifest check fails; the merge was reverted (see
-  Twenty's releases). v2.64.0 and v2.65.1 (SDK 2.64.0 and 2.65.0, published)
-  are held with it: on top of the reverted v2.66.2 merge, merging them would
-  skip every upstream change up to their release branches' bases. Lift: when
-  2.66.0 (or the newest release's SDK) is on npm, revert the revert and merge
-  the newest release.
+- **Twenty v2.66.0 to v2.66.2** (newest: `twenty/v2.66.2`): it carries
+  `twenty`, `twenty-sdk` and `twenty-client-sdk` 2.66.0, published
+  2026-12-03T10:43Z; Yarn quarantines `twenty@2.66.0` under the 3-day
+  `npmMinimalAgeGate`, so the company desk cannot pin the merged release.
+  Lift: from 2026-12-06T10:43Z, merge the newest release.
 - **Company desk `typescript` 6 and 7** (newest: 7.0.2): the `twenty` CLI
-  2.63.0 depends on `typescript` `^5.9.3`. Lift: a merged release whose SDK
+  2.65.0 depends on `typescript` `^5.9.3`. Lift: a merged release whose SDK
   accepts the major.
 - **Company desk `graphql` 17** (newest: 17.1.0): `twenty-client-sdk`
   depends on `graphql` `^16.8.1`. Lift: as above.
 - **Company desk `uuid` 14** (newest: 14.0.3): `twenty-sdk` depends on
   `uuid` `^13.0.2`. Lift: as above.
 - **Company desk `@types/node` 25 and 26** (newest: 26.6.11): logic
-  functions run on the release's runtime, `nodejs22.x` at v2.63.0 (types stay
+  functions run on the release's runtime, `nodejs22.x` at v2.65.1 (types stay
   on `^24`, the oldest Node `twenty-sdk` supports). Lift: the release merge
   that moves the runtime to `nodejs26.x` (v2.66.0), checked by the
   `company-desk` typecheck.
