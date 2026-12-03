@@ -23,9 +23,9 @@
     "@types/react": "^19.0.0",
     "graphql": "16.15.0",
     "react": "^19.2.0",
-    "twenty": "2.63.0",
-    "twenty-client-sdk": "2.63.0",
-    "twenty-sdk": "2.63.0",
+    "twenty": "2.65.0",
+    "twenty-client-sdk": "2.65.0",
+    "twenty-sdk": "2.65.0",
     "typescript": "~5.9.3",
     "uuid": "^13.0.2"
   }

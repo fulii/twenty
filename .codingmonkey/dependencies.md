@@ -10,6 +10,7 @@ is **Twenty itself**: the monorepo lockfile, `.nvmrc` and the Dockerfile's pins 
 | Twenty upstream (git) | `packages/`, `package.json`, `yarn.lock`, `.yarn/`, `.nvmrc`, `nx.json`, `packages/twenty-docker/twenty/Dockerfile` | a merge of upstream's newest release tag (below) |
 | npm (Yarn 4 workspaces) | the monorepo's packages | only through the release merge, then `.codingmonkey/bin/yarn install --immutable` |
 | Container images | `infra/prod/k8s/*.yaml` `image:` pins | edit the tag and digest (below) |
+| npm (company desk, own Yarn lock) | `packages/twenty-apps/internal/company-desk/package.json` and `yarn.lock` | in that directory, with `.codingmonkey/bin` on `PATH`: `yarn up <pkg>@<version>` for the SDK pins, `yarn up -R <pkg>` within ranges |
 
 ## Twenty's releases
 
@@ -23,6 +24,13 @@ is **Twenty itself**: the monorepo lockfile, `.nvmrc` and the Dockerfile's pins 
   | sort -V`. Ignore `sdk/v*` and the old `v*` tags. Fetch a tag with
   `git fetch --no-tags https://github.com/twentyhq/twenty.git
   'refs/tags/twenty/v<x.y.z>:refs/tags/twenty/v<x.y.z>'`.
+- Which release: the newest whose `twenty`, `twenty-sdk` and
+  `twenty-client-sdk` are on npm (the `version` of `packages/twenty-cli`,
+  `twenty-sdk`, `twenty-client-sdk` at the tag; `npm view twenty-sdk@<v>
+  version`) and, for `twenty`, older than `.yarnrc.yml`'s `npmMinimalAgeGate`
+  (`npm view twenty time`; Yarn quarantines it otherwise — only the two SDKs
+  are preapproved). Upstream publishes them after tagging, and the company
+  desk's manifest check fails until its pins equal the merged packages.
 - Update: fetch the newest tag and **merge** it into `main`
   (`git merge --no-ff twenty/v<x.y.z>`). Never rebase and never cherry-pick:
   `main` is shared, and a merge keeps our commits as they are. One release per
@@ -71,6 +79,10 @@ is **Twenty itself**: the monorepo lockfile, `.nvmrc` and the Dockerfile's pins 
   `git diff --cached --name-status twenty/v<new>` lists only fork files
   (carried renames included), `infra/` and `.codingmonkey/`; check out
   anything else from the tag, and delete what the tag does not have.
+- `main`'s history holds a merge of `twenty/v2.66.2` (9115f160c8) and its
+  revert (8ac998e65c), so `--is-ancestor` reports v2.66.2 as merged while
+  the code is v2.65.1. Merge v2.66.x by `git revert 8ac998e65c` first, then
+  merge the newest v2.66 tag, then run the `git diff --cached` check above.
 - Node: upstream's `.nvmrc`, `engines.node` and the Dockerfile's `node` base
   image move together with the release. The checks run on the worker's Node,
   which must satisfy `engines.node`.
@@ -127,8 +139,15 @@ examples) — nothing here builds or deploys them; they move with the release.
 ## Version groups
 
 - **Twenty release**: every npm package, the lockfile, Node (`.nvmrc`,
-  `engines`, the Dockerfile's base) and the Dockerfile's pins. One group,
-  moved only by merging a release.
+  `engines`, the Dockerfile's base), the Dockerfile's pins and the company
+  desk's `twenty`, `twenty-sdk` and `twenty-client-sdk` (equal to the merged
+  packages' versions, so published on npm). One group, moved only by merging
+  a release.
+- **Company desk tooling**: its `typescript`, `graphql`, `uuid` and `react`
+  stay within the dependency ranges of the SDK pins (`npm view
+  <twenty|twenty-sdk|twenty-client-sdk>@<v> dependencies`); `@types/node`
+  follows the logic function runtime of the merged release
+  (`LogicFunctionRuntime` in `logic-function.entity.ts`). Validated by the `company-desk` check.
 - **Postgres 16**: both `postgres` pins in `twenty.yaml`, together.
 - **Redis 8**, **BusyBox 1**, **curl 8**, **BuildKit v0**: one group each.
 - A new major of any pin is a group of its own (see Held).
@@ -138,6 +157,23 @@ examples) — nothing here builds or deploys them; they move with the release.
 - **Every npm package, Node and the Dockerfile's pins, on their own**: held
   by upstream; they move only with a Twenty release. Lift: never — merge the
   release that carries them.
+- **Twenty v2.66.0 to v2.66.2** (newest: `twenty/v2.66.2`): it carries
+  `twenty`, `twenty-sdk` and `twenty-client-sdk` 2.66.0, published
+  2026-12-03T10:43Z; Yarn quarantines `twenty@2.66.0` under the 3-day
+  `npmMinimalAgeGate`, so the company desk cannot pin the merged release.
+  Lift: from 2026-12-06T10:43Z, merge the newest release.
+- **Company desk `typescript` 6 and 7** (newest: 7.0.2): the `twenty` CLI
+  2.65.0 depends on `typescript` `^5.9.3`. Lift: a merged release whose SDK
+  accepts the major.
+- **Company desk `graphql` 17** (newest: 17.1.0): `twenty-client-sdk`
+  depends on `graphql` `^16.8.1`. Lift: as above.
+- **Company desk `uuid` 14** (newest: 14.0.3): `twenty-sdk` depends on
+  `uuid` `^13.0.2`. Lift: as above.
+- **Company desk `@types/node` 25 and 26** (newest: 26.6.11): logic
+  functions run on the release's runtime, `nodejs22.x` at v2.65.1 (types stay
+  on `^24`, the oldest Node `twenty-sdk` supports). Lift: the release merge
+  that moves the runtime to `nodejs26.x` (v2.66.0), checked by the
+  `company-desk` typecheck.
 - **Postgres 17, 18 and 19** (newest: `19.0-trixie`): a new major needs the data
   directory upgraded (dump and restore, or `pg_upgrade`) — deploy.sh does
   neither — and upstream's own deployments are on Postgres 16. Needs its own
