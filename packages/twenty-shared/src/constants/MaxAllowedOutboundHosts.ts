@@ -1,1 +1,0 @@
-export const MAX_ALLOWED_OUTBOUND_HOSTS = 50;

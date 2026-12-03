@@ -11,7 +11,6 @@ type FrontComponentManagedIframeProps = FrontComponentIframeHostProps;
 export const FrontComponentManagedIframe = ({
   iframeProps,
   iframeElement,
-  hostUiClassName,
   renderIframe,
 }: FrontComponentManagedIframeProps) => {
   const { owner, iframeMediaPermissions } =
@@ -21,7 +20,6 @@ export const FrontComponentManagedIframe = ({
     <ManagedIframe
       renderIframe={renderIframe}
       iframeElement={iframeElement}
-      enableButtonClassName={hostUiClassName}
       owner={owner}
       iframeMediaPermissions={limitToDocumentIframeMediaPermissions(
         iframeMediaPermissions,

@@ -12,7 +12,6 @@ export type FlatApplicationHeader = Pick<
   | 'billing'
   | 'grantedCapabilities'
   | 'grantedIframeMediaPermissions'
-  | 'allowedOutboundHosts'
   | 'packageJsonChecksum'
   | 'yarnLockChecksum'
 >;
@@ -45,9 +44,6 @@ export const fromFlatApplicationToApplicationManifest = ({
         requestedIframeMediaPermissions:
           flatApplication.grantedIframeMediaPermissions,
       }
-    : {}),
-  ...(isDefined(flatApplication.allowedOutboundHosts)
-    ? { allowedOutboundHosts: flatApplication.allowedOutboundHosts }
     : {}),
   ...(isDefined(settingsFrontComponentUniversalIdentifier)
     ? {

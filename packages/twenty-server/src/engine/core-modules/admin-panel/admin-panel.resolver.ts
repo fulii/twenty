@@ -825,14 +825,10 @@ export class AdminPanelResolver {
   @Mutation(() => ApplicationRegistrationVariableDTO)
   async updateAdminApplicationRegistrationVariable(
     @Args('input') input: UpdateApplicationRegistrationVariableInput,
-    @AuthUser() actor: AuthContextUser,
-    @AuthWorkspace() workspace: WorkspaceEntity,
   ): Promise<ApplicationRegistrationVariableDTO> {
-    return this.applicationRegistrationVariableService.updateVariableGlobal({
+    return this.applicationRegistrationVariableService.updateVariableGlobal(
       input,
-      workspaceId: workspace.id,
-      userId: actor.id,
-    });
+    );
   }
 
   @UseGuards(AccessPolicyGuard(ADMIN_PANEL_ACCESS_POLICY), AdminPanelGuard)

@@ -21,7 +21,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { YARN_ENGINE_DIRNAME } from 'src/engine/core-modules/application/application-package/constants/yarn-engine-dirname';
 import { type CacheLockService } from 'src/engine/core-modules/cache-lock/cache-lock.service';
 import { COMMON_LAYER_DEPENDENCIES_DIRNAME } from 'src/engine/core-modules/logic-function/logic-function-drivers/constants/common-layer-dependencies-dirname';
-import { LOGIC_FUNCTION_RUNTIME } from 'src/engine/metadata-modules/logic-function/logic-function.entity';
+import { BUILD_TOOL_LAMBDA_RUNTIME } from 'src/engine/core-modules/logic-function/logic-function-drivers/drivers/lambda/constants/build-tool-lambda-runtime.constant';
 import {
   BUILD_LOCK_MAX_RETRIES,
   BUILD_LOCK_RETRY_MS,
@@ -66,7 +66,6 @@ import {
   type SdkClientGenerationLambdaFailureCode,
   type SdkClientGenerationLambdaResult,
 } from 'src/engine/core-modules/logic-function/logic-function-drivers/drivers/lambda/types/sdk-client-generation-lambda.type';
-import { isLambdaRequestTimeout } from 'src/engine/core-modules/logic-function/logic-function-drivers/drivers/lambda/utils/is-lambda-request-timeout.util';
 import { buildHttpEgressHandlerBundle } from 'src/engine/core-modules/logic-function/logic-function-drivers/drivers/lambda/utils/build-http-egress-handler-bundle.util';
 import { buildHttpEgressRequestTooLargeResponse } from 'src/engine/core-modules/logic-function/logic-function-drivers/drivers/lambda/utils/build-http-egress-request-too-large-response.util';
 import { buildHttpEgressUnavailableResponse } from 'src/engine/core-modules/logic-function/logic-function-drivers/drivers/lambda/utils/build-http-egress-unavailable-response.util';
@@ -107,6 +106,7 @@ import {
   FrontComponentException,
   FrontComponentExceptionCode,
 } from 'src/engine/metadata-modules/front-component/front-component.exception';
+import { LogicFunctionRuntime } from 'src/engine/metadata-modules/logic-function/logic-function.entity';
 import {
   LogicFunctionException,
   LogicFunctionExceptionCode,
@@ -423,22 +423,21 @@ export class LambdaToolFunctionsService {
     { archive: Buffer } | { failureCode: SdkClientGenerationLambdaFailureCode }
   > {
     let functionName: string | undefined;
-    let abortSignal: AbortSignal | undefined;
 
     try {
       functionName = await this.ensureSdkClientGeneratorLambdaIsActive();
 
       const lambdaClient = await this.awsClient.getLambdaClient();
-
-      abortSignal = AbortSignal.timeout(
-        SDK_CLIENT_GENERATOR_LAMBDA_INVOKE_TIMEOUT_MS,
-      );
       const result = await lambdaClient.send(
         new InvokeCommand({
           FunctionName: functionName,
           Payload: serializedPayload,
         }),
-        { abortSignal },
+        {
+          abortSignal: AbortSignal.timeout(
+            SDK_CLIENT_GENERATOR_LAMBDA_INVOKE_TIMEOUT_MS,
+          ),
+        },
       );
 
       if (isDefined(result.FunctionError) || !isDefined(result.Payload)) {
@@ -473,7 +472,7 @@ export class LambdaToolFunctionsService {
 
       return {
         failureCode:
-          isDefined(abortSignal) && isLambdaRequestTimeout(error, abortSignal)
+          error instanceof Error && error.name === 'TimeoutError'
             ? 'TIMED_OUT'
             : 'INVOKE_FAILED',
       };
@@ -595,7 +594,10 @@ export class LambdaToolFunctionsService {
         new PublishLayerVersionCommand({
           LayerName: commonLayerName,
           Content: { ZipFile: await fs.readFile(lambdaZipPath) },
-          CompatibleRuntimes: [LOGIC_FUNCTION_RUNTIME],
+          CompatibleRuntimes: [
+            LogicFunctionRuntime.NODE18,
+            LogicFunctionRuntime.NODE22,
+          ],
         }),
       );
 
@@ -673,7 +675,7 @@ export class LambdaToolFunctionsService {
             Handler: 'index.handler',
             Role: this.options.lambdaRole,
             Tags: this.options.resourceTags,
-            Runtime: LOGIC_FUNCTION_RUNTIME,
+            Runtime: BUILD_TOOL_LAMBDA_RUNTIME,
             Timeout: timeoutSeconds,
             MemorySize: memoryMb,
             EphemeralStorage: { Size: LAMBDA_EPHEMERAL_STORAGE_MB },
@@ -763,7 +765,6 @@ export class LambdaToolFunctionsService {
       contents: [
         handlerContent,
         installerContent,
-        LOGIC_FUNCTION_RUNTIME,
         String(YARN_INSTALL_LAMBDA_MEMORY_MB),
         String(YARN_INSTALL_LAMBDA_TIMEOUT_SECONDS),
         String(LAMBDA_EPHEMERAL_STORAGE_MB),
@@ -791,7 +792,6 @@ export class LambdaToolFunctionsService {
         namespace: this.options.resourceNamespace,
         contents: [
           handlerCode,
-          LOGIC_FUNCTION_RUNTIME,
           String(HTTP_EGRESS_LAMBDA_MEMORY_MB),
           String(HTTP_EGRESS_LAMBDA_TIMEOUT_SECONDS),
         ],
@@ -839,7 +839,7 @@ export class LambdaToolFunctionsService {
           handlerCode,
           packageTemplateFingerprint,
           commonLayerName,
-          LOGIC_FUNCTION_RUNTIME,
+          BUILD_TOOL_LAMBDA_RUNTIME,
           String(SDK_CLIENT_GENERATOR_LAMBDA_MEMORY_MB),
           String(SDK_CLIENT_GENERATOR_LAMBDA_TIMEOUT_SECONDS),
           String(LAMBDA_EPHEMERAL_STORAGE_MB),
@@ -860,7 +860,6 @@ export class LambdaToolFunctionsService {
       namespace: this.options.resourceNamespace,
       contents: [
         handlerContent,
-        LOGIC_FUNCTION_RUNTIME,
         String(BUILDER_LAMBDA_MEMORY_MB),
         String(BUILDER_LAMBDA_TIMEOUT_SECONDS),
         String(LAMBDA_EPHEMERAL_STORAGE_MB),

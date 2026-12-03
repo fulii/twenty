@@ -6,19 +6,14 @@ import { type RecordUpsert } from 'src/utils/upsert-records-in-batches';
 
 const PAGE_SIZE = 200;
 
-// 'message' is a chat from an app channel (LinkedIn, WhatsApp...), never counted as Last email
-export type MessageInteractionKind = 'email' | 'message';
-export type InteractionKind = MessageInteractionKind | 'meeting';
+export type InteractionKind = 'email' | 'meeting';
 export type InteractionDirection = 'outbound' | 'inbound';
 
 export type Interaction = {
   occurredAt: string;
   itemId: string;
   workspaceMemberId: string | null;
-} & (
-  | { kind: MessageInteractionKind; direction: InteractionDirection }
-  | { kind: 'meeting' }
-);
+} & ({ kind: 'email'; direction: InteractionDirection } | { kind: 'meeting' });
 
 export type RelatedLastContact = { id: string; lastContactAt: string | null };
 
@@ -133,12 +128,12 @@ export const buildPersonLastContactUpdate = (
   if (isNewer(occurredAt, current.lastContactAt)) {
     data.lastContactAt = occurredAt;
     data.lastContactById = latestContact.workspaceMemberId ?? null;
-    if (latestContact.kind === 'meeting') {
-      data.lastContactItemCalendarEventId = latestContact.itemId;
-      data.lastContactItemMessageId = null;
-    } else {
+    if (latestContact.kind === 'email') {
       data.lastContactItemMessageId = latestContact.itemId;
       data.lastContactItemCalendarEventId = null;
+    } else {
+      data.lastContactItemCalendarEventId = latestContact.itemId;
+      data.lastContactItemMessageId = null;
     }
   }
 

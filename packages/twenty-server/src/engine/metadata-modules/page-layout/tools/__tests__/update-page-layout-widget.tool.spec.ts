@@ -37,7 +37,7 @@ const buildDeps = () => ({
     })),
   },
   pageLayoutToolService: {
-    assertWidgetAvailableOnPageLayoutOrThrow: jest.fn(),
+    assertFrontComponentWidgetAvailableOnPageLayoutOrThrow: jest.fn(),
     computePageLayoutIdentifierMaps: jest.fn().mockResolvedValue({
       objectIdByName: {
         opportunity: OPPORTUNITY_OBJECT_ID,

@@ -361,9 +361,6 @@ export class RunWorkflowJob {
       case WorkflowTriggerType.MANUAL:
         key = MetricsKeys.WorkflowRunStartedManualTrigger;
         break;
-      case WorkflowTriggerType.APP_EVENT:
-        key = MetricsKeys.WorkflowRunStartedAppEventTrigger;
-        break;
       default:
         throw new Error('Invalid trigger type');
     }

@@ -38,13 +38,7 @@ export const mapAgentMessagePartToUIMessagePart = (
 
   switch (part.type) {
     case 'text':
-      return {
-        type: 'text',
-        text: part.textContent ?? '',
-        ...(isDefined(providerMetadata?.twenty)
-          ? { providerMetadata: { twenty: providerMetadata.twenty } }
-          : {}),
-      };
+      return { type: 'text', text: part.textContent ?? '' };
     case 'reasoning':
       return {
         type: 'reasoning',

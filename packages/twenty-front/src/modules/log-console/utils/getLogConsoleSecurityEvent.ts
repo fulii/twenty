@@ -66,12 +66,6 @@ export const getLogConsoleSecurityEvent = (
         color: 'orange',
         severity: 'warning',
       };
-    case 'ApplicationRegistrationVariableUpdated':
-      return {
-        label: msg`App server variable updated`,
-        color: 'orange',
-        severity: 'warning',
-      };
     default:
       return undefined;
   }

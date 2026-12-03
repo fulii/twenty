@@ -176,7 +176,7 @@ AGGREGATION OPERATIONS: COUNT, SUM, AVG, MIN, MAX, COUNT_EMPTY, COUNT_NOT_EMPTY`
 
       for (const widget of widgets) {
         try {
-          await deps.pageLayoutToolService.assertWidgetAvailableOnPageLayoutOrThrow(
+          await deps.pageLayoutToolService.assertFrontComponentWidgetAvailableOnPageLayoutOrThrow(
             {
               configuration: widget.configuration,
               pageLayoutTabId: pageLayoutTab.id,

@@ -2,28 +2,22 @@ import { type CoreApiClient } from 'twenty-client-sdk/core';
 import { isDefined } from 'twenty-sdk/utils';
 
 import { chunk } from 'src/utils/chunk';
-import {
-  buildMessageInteraction,
-  MESSAGE_SELECTION,
-  type MessageNode,
-  type MessageParticipantNode,
-} from 'src/utils/collect-message-interactions';
 import { executeWithRetry } from 'src/utils/execute-with-retry';
-import { type InteractionKind } from 'src/utils/update-person-last-contact';
 
 const PAGE_SIZE = 200;
 
 type EmailInteraction = {
   personId: string;
   messageId: string;
-  message: MessageNode;
+  receivedAt: string;
 };
 type MeetingInteraction = {
   personId: string;
   calendarEventId: string;
   startsAt: string;
 };
-type ContactItem = { kind: InteractionKind; id: string };
+type MessageMemberInfo = { ownerId: string; fromIsMember: boolean };
+type ContactItem = { kind: 'email' | 'meeting'; id: string };
 
 export type PersonUpdateData = Record<string, string | null>;
 
@@ -59,7 +53,7 @@ const collectEmailInteractions = async (
               node: {
                 id: true,
                 personId: true,
-                message: { id: true, ...MESSAGE_SELECTION },
+                message: { id: true, receivedAt: true, isDraft: true },
               },
             },
             pageInfo: { hasNextPage: true, endCursor: true },
@@ -68,17 +62,18 @@ const collectEmailInteractions = async (
       );
 
       for (const edge of messageParticipants?.edges ?? []) {
-        const { personId, message } = edge.node as {
-          personId?: string | null;
-          message?: (MessageNode & { id?: string | null }) | null;
-        };
+        const { personId, message } = edge.node;
         if (
           isDefined(personId) &&
           isDefined(message?.id) &&
           isDefined(message.receivedAt) &&
           !message.isDraft
         ) {
-          interactions.push({ personId, messageId: message.id, message });
+          interactions.push({
+            personId,
+            messageId: message.id,
+            receivedAt: message.receivedAt,
+          });
         }
       }
 
@@ -148,11 +143,11 @@ const collectMeetingInteractions = async (
   return interactions;
 };
 
-const collectTeamMemberParticipants = async (
+const collectMessageMemberInfo = async (
   client: CoreApiClient,
   messageIds: string[],
-): Promise<Map<string, MessageParticipantNode[]>> => {
-  const participantsByMessageId = new Map<string, MessageParticipantNode[]>();
+): Promise<Map<string, MessageMemberInfo>> => {
+  const infoByMessageId = new Map<string, MessageMemberInfo>();
 
   for (const ids of chunk(messageIds, PAGE_SIZE)) {
     let after: string | undefined;
@@ -178,17 +173,19 @@ const collectTeamMemberParticipants = async (
       );
 
       for (const edge of messageParticipants?.edges ?? []) {
-        const participant = edge.node as MessageParticipantNode;
-        const messageId = participant.messageId;
-        if (!messageId) {
+        const { messageId, role, workspaceMemberId } = edge.node;
+        if (!messageId || !workspaceMemberId) {
           continue;
         }
-        const participants = participantsByMessageId.get(messageId);
-        if (participants) {
-          participants.push(participant);
-        } else {
-          participantsByMessageId.set(messageId, [participant]);
+        const info = infoByMessageId.get(messageId) ?? {
+          ownerId: workspaceMemberId,
+          fromIsMember: false,
+        };
+        if (role === 'FROM') {
+          info.ownerId = workspaceMemberId;
+          info.fromIsMember = true;
         }
+        infoByMessageId.set(messageId, info);
       }
 
       after = messageParticipants?.pageInfo.hasNextPage
@@ -197,7 +194,7 @@ const collectTeamMemberParticipants = async (
     } while (after);
   }
 
-  return participantsByMessageId;
+  return infoByMessageId;
 };
 
 const collectCalendarOwners = async (
@@ -253,33 +250,16 @@ const collectCalendarOwners = async (
   return ownerByCalendarEventId;
 };
 
-const foldMessage = ({
-  agg,
-  email,
-  participants,
-}: {
-  agg: PersonAgg;
-  email: EmailInteraction;
-  participants: MessageParticipantNode[];
-}): void => {
-  const interaction = buildMessageInteraction({
-    message: email.message,
-    participants,
-  });
-
-  if (!isDefined(interaction)) {
-    return;
+const foldEmail = (
+  agg: PersonAgg,
+  receivedAt: string,
+  messageId: string,
+  info: MessageMemberInfo | undefined,
+): void => {
+  if (!agg.lastEmail || receivedAt > agg.lastEmail.at) {
+    agg.lastEmail = { at: receivedAt, id: messageId };
   }
-
-  const { receivedAt } = interaction;
-
-  if (
-    interaction.kind === 'email' &&
-    (!agg.lastEmail || receivedAt > agg.lastEmail.at)
-  ) {
-    agg.lastEmail = { at: receivedAt, id: email.messageId };
-  }
-  if (interaction.direction === 'outbound') {
+  if (info?.fromIsMember) {
     if (!agg.lastOutboundAt || receivedAt > agg.lastOutboundAt) {
       agg.lastOutboundAt = receivedAt;
     }
@@ -288,8 +268,8 @@ const foldMessage = ({
   }
   if (!agg.lastContactAt || receivedAt > agg.lastContactAt) {
     agg.lastContactAt = receivedAt;
-    agg.lastContactById = interaction.workspaceMemberId;
-    agg.item = { kind: interaction.kind, id: email.messageId };
+    agg.lastContactById = info?.ownerId ?? null;
+    agg.item = { kind: 'email', id: messageId };
   }
 };
 
@@ -315,6 +295,9 @@ const foldMeeting = (
   }
 };
 
+// Aggregates every email and meeting interaction of the given people into one
+// last-contact snapshot per person, resolving the owning team member and the
+// inbound/outbound direction from the message and calendar participants.
 export const buildPersonAggregates = async (
   client: CoreApiClient,
   personIds: string[],
@@ -335,12 +318,10 @@ export const buildPersonAggregates = async (
     ...new Set(meetings.map((meeting) => meeting.calendarEventId)),
   ];
 
-  const [teamMemberParticipantsByMessageId, calendarOwners] = await Promise.all(
-    [
-      collectTeamMemberParticipants(client, messageIds),
-      collectCalendarOwners(client, calendarEventIds),
-    ],
-  );
+  const [messageMemberInfo, calendarOwners] = await Promise.all([
+    collectMessageMemberInfo(client, messageIds),
+    collectCalendarOwners(client, calendarEventIds),
+  ]);
 
   const aggFor = (personId: string): PersonAgg => {
     const existing = aggByPersonId.get(personId);
@@ -353,12 +334,12 @@ export const buildPersonAggregates = async (
   };
 
   for (const email of emails) {
-    foldMessage({
-      agg: aggFor(email.personId),
-      email,
-      participants:
-        teamMemberParticipantsByMessageId.get(email.messageId) ?? [],
-    });
+    foldEmail(
+      aggFor(email.personId),
+      email.receivedAt,
+      email.messageId,
+      messageMemberInfo.get(email.messageId),
+    );
   }
   for (const meeting of meetings) {
     foldMeeting(
@@ -381,8 +362,7 @@ export const buildPersonUpdateData = (
   lastInboundAt: agg?.lastInboundAt ?? null,
   lastEmailId: agg?.lastEmail?.id ?? null,
   lastMeetingId: agg?.lastMeeting?.id ?? null,
-  lastContactItemMessageId:
-    isDefined(agg?.item) && agg.item.kind !== 'meeting' ? agg.item.id : null,
+  lastContactItemMessageId: agg?.item?.kind === 'email' ? agg.item.id : null,
   lastContactItemCalendarEventId:
     agg?.item?.kind === 'meeting' ? agg.item.id : null,
 });

@@ -12,7 +12,7 @@ import { type StandardBuilderArgs } from 'src/engine/workspace-manager/twenty-st
 
 export type CreateStandardObjectContext<O extends AllStandardObjectName> = {
   universalIdentifier: string;
-  nameSingular: string;
+  nameSingular: O;
   namePlural: string;
   labelSingular: string;
   labelPlural: string;
@@ -76,7 +76,6 @@ export const createStandardObjectFlatMetadata = <
     labelIdentifierFieldMetadataName,
     imageIdentifierFieldMetadataName,
   },
-  objectName,
   workspaceId,
   standardObjectMetadataRelatedEntityIds,
   twentyStandardApplicationId,
@@ -84,14 +83,14 @@ export const createStandardObjectFlatMetadata = <
 }: CreateStandardObjectArgs<O>): FlatObjectMetadata => {
   const labelIdentifierFieldMetadataUniversalIdentifier =
     getStandardFieldUniversalIdentifier({
-      objectName,
+      objectName: nameSingular,
       fieldName: labelIdentifierFieldMetadataName,
     });
 
   const imageIdentifierFieldMetadataUniversalIdentifier =
     imageIdentifierFieldMetadataName
       ? getStandardFieldUniversalIdentifier({
-          objectName,
+          objectName: nameSingular,
           fieldName: imageIdentifierFieldMetadataName,
         })
       : null;
@@ -121,11 +120,11 @@ export const createStandardObjectFlatMetadata = <
     duplicateCriteria,
     shortcut,
     labelIdentifierFieldMetadataId:
-      standardObjectMetadataRelatedEntityIds[objectName].fields[
+      standardObjectMetadataRelatedEntityIds[nameSingular].fields[
         labelIdentifierFieldMetadataName
       ].id,
     imageIdentifierFieldMetadataId: imageIdentifierFieldMetadataName
-      ? standardObjectMetadataRelatedEntityIds[objectName].fields[
+      ? standardObjectMetadataRelatedEntityIds[nameSingular].fields[
           imageIdentifierFieldMetadataName
         ].id
       : null,
@@ -142,7 +141,7 @@ export const createStandardObjectFlatMetadata = <
     pageLayoutIds: [],
     createdAt: now,
     updatedAt: now,
-    id: standardObjectMetadataRelatedEntityIds[objectName].id,
+    id: standardObjectMetadataRelatedEntityIds[nameSingular].id,
     applicationUniversalIdentifier:
       TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
     fieldUniversalIdentifiers: [],

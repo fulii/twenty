@@ -16,24 +16,6 @@ export class AppConnectionAccessService {
     private readonly settingPermissionsService: SettingPermissionsService,
   ) {}
 
-  async canCallerManageConnection({
-    isWorkspaceShared,
-    workspaceId,
-    userWorkspaceId,
-  }: {
-    isWorkspaceShared: boolean;
-    workspaceId: string;
-    userWorkspaceId: string;
-  }): Promise<boolean> {
-    return this.settingPermissionsService.userWorkspaceHasPermissionFlag({
-      workspaceId,
-      userWorkspaceId,
-      permissionFlag: isWorkspaceShared
-        ? PermissionFlagType.APPLICATIONS
-        : PermissionFlagType.CONNECTED_ACCOUNTS,
-    });
-  }
-
   async validateCallerCanManageConnection({
     isWorkspaceShared,
     workspaceId,
@@ -43,11 +25,14 @@ export class AppConnectionAccessService {
     workspaceId: string;
     userWorkspaceId: string;
   }): Promise<void> {
-    const hasPermission = await this.canCallerManageConnection({
-      isWorkspaceShared,
-      workspaceId,
-      userWorkspaceId,
-    });
+    const hasPermission =
+      await this.settingPermissionsService.userWorkspaceHasPermissionFlag({
+        workspaceId,
+        userWorkspaceId,
+        permissionFlag: isWorkspaceShared
+          ? PermissionFlagType.APPLICATIONS
+          : PermissionFlagType.CONNECTED_ACCOUNTS,
+      });
 
     if (hasPermission) {
       return;

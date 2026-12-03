@@ -12,7 +12,6 @@ import {
   assertIsDefinedOrThrow,
   assertUnreachable,
   isDefined,
-  isFormulaFieldMetadata,
 } from 'twenty-shared/utils';
 
 import { computeMorphOrRelationFieldJoinColumnName } from 'src/engine/metadata-modules/field-metadata/utils/compute-morph-or-relation-field-join-column-name.util';
@@ -58,7 +57,7 @@ import { RecordPositionService } from 'src/engine/core-modules/record-position/s
 import { transformEmailsValue } from 'src/engine/core-modules/record-transformer/utils/transform-emails-value.util';
 import { transformLinksValue } from 'src/engine/core-modules/record-transformer/utils/transform-links-value.util';
 import { transformPhonesValue } from 'src/engine/core-modules/record-transformer/utils/transform-phones-value.util';
-import { transformRichTextFieldValue } from 'src/engine/core-modules/record-transformer/utils/transform-rich-text-field-value.util';
+import { transformRichTextValue } from 'src/engine/core-modules/record-transformer/utils/transform-rich-text.util';
 import { WorkspaceNotFoundDefaultError } from 'src/engine/core-modules/workspace/workspace.exception';
 import { FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
@@ -172,14 +171,6 @@ export class DataArgProcessorService {
 
         if (isUndefined(value)) {
           continue;
-        }
-
-        if (isFormulaFieldMetadata(fieldMetadata)) {
-          throw new CommonQueryRunnerException(
-            `${key} is a formula field and does not support write operations`,
-            CommonQueryRunnerExceptionCode.INVALID_ARGS_DATA,
-            { userFriendlyMessage: msg`A formula field cannot be edited.` },
-          );
         }
 
         processedRecord[key] = await this.processField({
@@ -372,7 +363,7 @@ export class DataArgProcessorService {
       case FieldMetadataType.RICH_TEXT: {
         const validatedValue = validateRichTextFieldOrThrow(value, key);
 
-        return transformRichTextFieldValue(validatedValue);
+        return transformRichTextValue(validatedValue);
       }
       case FieldMetadataType.LINKS: {
         const settings = isFieldMetadataSettingsOfType(

@@ -331,14 +331,9 @@ export class WorkspaceCacheService implements OnModuleInit, OnModuleDestroy {
           return freshEntries;
         }
 
-        const {
-          validatedEntries,
-          keysNeedingDataFromRedis,
-          keysNeedingRecompute,
-        } = await this.validateLocalHashAgainstRedisHash(
-          workspaceId,
-          staleKeys,
-        );
+        const { validKeys, keysNeedingDataFromRedis, keysNeedingRecompute } =
+          await this.validateLocalHashAgainstRedisHash(workspaceId, staleKeys);
+        const validatedEntries = this.getFromLocalCache(workspaceId, validKeys);
 
         const { redisEntries, missingInRedis } = await this.fetchDataFromRedis(
           workspaceId,
@@ -515,18 +510,6 @@ export class WorkspaceCacheService implements OnModuleInit, OnModuleDestroy {
     return invalidatedKeys;
   }
 
-  public async markWorkspaceLocalCacheStale(
-    workspaceId: string,
-  ): Promise<void> {
-    await this.memoizer.clearKeys(`${workspaceId}-`);
-
-    for (const [localKey, entry] of this.localCache) {
-      if (localKey.endsWith(`:${workspaceId}`)) {
-        entry.lastHashCheckedAt = 0;
-      }
-    }
-  }
-
   public async evictWorkspaceFromLocalCache(
     workspaceId: string,
   ): Promise<void> {
@@ -581,17 +564,17 @@ export class WorkspaceCacheService implements OnModuleInit, OnModuleDestroy {
     workspaceId: string,
     cacheKeyNames: WorkspaceCacheKeyName[],
   ): Promise<{
-    validatedEntries: CacheEntriesResult;
+    validKeys: WorkspaceCacheKeyName[];
     keysNeedingDataFromRedis: WorkspaceCacheKeyName[];
     keysNeedingRecompute: KeyToRecompute[];
   }> {
-    const validatedEntries: CacheEntriesResult = { data: {}, hashes: {} };
+    const validKeys: WorkspaceCacheKeyName[] = [];
     const keysNeedingDataFromRedis: WorkspaceCacheKeyName[] = [];
     const keysNeedingRecompute: KeyToRecompute[] = [];
 
     if (cacheKeyNames.length === 0) {
       return {
-        validatedEntries,
+        validKeys,
         keysNeedingDataFromRedis,
         keysNeedingRecompute,
       };
@@ -607,26 +590,14 @@ export class WorkspaceCacheService implements OnModuleInit, OnModuleDestroy {
       const redisHash = redisHashes[index];
       const localKey = this.buildCacheKey(workspaceId, keyName);
       const localEntry = this.localCache.get(localKey);
-      const localVersion = localEntry?.versions.get(localEntry.latestHash);
 
-      // Read now: an eviction before the caller resumes would drop the key from the result
       if (
         isDefined(localEntry) &&
-        isDefined(localVersion) &&
         isDefined(redisHash) &&
         localEntry.latestHash === redisHash
       ) {
         localEntry.lastHashCheckedAt = Date.now();
-        Object.assign(validatedEntries.data, {
-          [keyName]: this.readVersion({
-            keyName,
-            entry: localEntry,
-            hash: redisHash,
-            version: localVersion,
-          }),
-        });
-        validatedEntries.hashes[keyName] = redisHash;
-        this.cleanupStaleVersions(localEntry);
+        validKeys.push(keyName);
       } else if (this.localDataOnlyKeys.has(keyName)) {
         keysNeedingRecompute.push({ keyName, expectedHash: redisHash });
       } else {
@@ -635,7 +606,7 @@ export class WorkspaceCacheService implements OnModuleInit, OnModuleDestroy {
     }
 
     return {
-      validatedEntries,
+      validKeys,
       keysNeedingDataFromRedis,
       keysNeedingRecompute,
     };

@@ -1,10 +1,9 @@
+import { type EventTriggerManifestSettings } from '@/application/eventTriggerManifestSettingsType';
 import {
   type CronTriggerSettings,
   type DatabaseEventTriggerSettings,
 } from '@/application/logicFunctionManifestType';
-import { type AppEventTriggerSettings } from '@/application/appEventTriggerSettingsType';
 import { type AGENT_TRIGGER_TYPES } from '@/application/constants/AgentTriggerTypes';
-import { type EventTriggerManifestSettings } from '@/application/eventTriggerManifestSettingsType';
 
 export type AgentTriggerType = (typeof AGENT_TRIGGER_TYPES)[number];
 
@@ -25,15 +24,7 @@ export type AgentCronTrigger = AgentTriggerBase & {
   settings: CronTriggerSettings;
 };
 
-export type AgentAppEventTrigger = AgentTriggerBase & {
-  type: 'APP_EVENT';
-  settings: AppEventTriggerSettings;
-};
-
-export type AgentTrigger =
-  | AgentDatabaseEventTrigger
-  | AgentCronTrigger
-  | AgentAppEventTrigger;
+export type AgentTrigger = AgentDatabaseEventTrigger | AgentCronTrigger;
 
 type AgentTriggerManifestBase = {
   universalIdentifier: string;

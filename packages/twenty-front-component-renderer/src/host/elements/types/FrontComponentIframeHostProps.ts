@@ -8,7 +8,6 @@ type FrontComponentIframeHostAttributes = Pick<
 export type FrontComponentIframeHostProps = {
   iframeProps: FrontComponentIframeHostAttributes;
   iframeElement: Element | null;
-  hostUiClassName: string;
   renderIframe: (
     options: Pick<FrontComponentIframeHostAttributes, 'allow' | 'sandbox'>,
   ) => ReactNode;

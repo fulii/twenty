@@ -29,7 +29,7 @@ const getFieldDiffs = (
   objectNameSingular = 'company',
 ) =>
   getLogConsoleRecordChangeFieldDiffs({
-    entry,
+    entry: { ...entry, timestamp: '2026-09-24T09:42:31.096Z' },
     objectMetadataItem: getMockObjectMetadataItemOrThrow(objectNameSingular),
   }).map(({ key, before, after }) => ({ key, before, after }));
 

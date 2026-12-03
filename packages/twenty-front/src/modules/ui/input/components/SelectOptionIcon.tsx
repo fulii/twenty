@@ -1,5 +1,5 @@
-import { ColoredIcon } from '@/ui/icon/components/ColoredIcon';
 import { isDefined } from 'twenty-shared/utils';
+import { TintedIconTile } from 'twenty-ui/components/data-display';
 import { type IconComponent } from 'twenty-ui/icon';
 import { type ThemeColor, useTheme } from 'twenty-ui/theme';
 
@@ -17,7 +17,10 @@ export const SelectOptionIcon = ({ Icon, color }: SelectOptionIconProps) => {
 
   if (isDefined(color)) {
     return (
-      <ColoredIcon Icon={Icon} color={color} stroke={theme.icon.stroke.sm} />
+      <TintedIconTile
+        icon={<Icon size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />}
+        color={color}
+      />
     );
   }
 

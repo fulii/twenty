@@ -245,7 +245,7 @@ export const OpenMemberConversation: Story = {
       {
         ...noteMetadata,
         nameSingular: StandardObjectNameSingular.AgentChatThread,
-        namePlural: 'inboxThreads',
+        namePlural: 'agentChatThreads',
         labelSingular: 'Chat',
         labelPlural: 'Chats',
         fields: chatFields,
@@ -266,7 +266,6 @@ export const OpenMemberConversation: Story = {
     jotaiStore.set(currentWorkspaceState.atom, {
       ...mockCurrentWorkspace,
       featureFlags: [
-        ...mockCurrentWorkspace.featureFlags,
         {
           key: FeatureFlagKey.IS_AGENT_CHAT_DIRECT_MESSAGE_IDENTITY_ENABLED,
           value: true,
@@ -292,15 +291,15 @@ export const OpenMemberConversation: Story = {
             data: { openDirectMessage: DIRECT_MESSAGE_THREAD_ID },
           });
         }),
-        graphql.query('FindManyInboxThreads', () =>
+        graphql.query('FindManyAgentChatThreads', () =>
           HttpResponse.json({
             data: {
-              inboxThreads: {
+              agentChatThreads: {
                 edges: [
                   {
                     cursor: DIRECT_MESSAGE_THREAD_ID,
                     node: {
-                      __typename: 'InboxThread',
+                      __typename: 'AgentChatThread',
                       id: DIRECT_MESSAGE_THREAD_ID,
                       title: 'Alice Example',
                       conversationType:

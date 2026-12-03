@@ -1,4 +1,3 @@
-import { SettingsSkeletonLoader } from '@/settings/components/SettingsSkeletonLoader';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useLogicFunctionForm } from '@/logic-functions/hooks/useLogicFunctionForm';
@@ -150,63 +149,62 @@ export const SettingsLogicFunctionDetail = () => {
     },
   ];
 
-  if (loading || applicationLoading) {
-    return <SettingsSkeletonLoader />;
-  }
-
   return (
-    <SettingsPageLayout
-      pageTitle={formValues.name}
-      title={
-        <SettingsLogicFunctionLabelContainer
-          value={formValues.name}
-          onChange={onChange('name')}
-          readonly={isReadonly}
-        />
-      }
-      links={breadcrumbLinks}
-      secondaryBar={
-        <SettingsTabBar
-          aria-label={t`Function details`}
-          tabs={tabs}
-          componentInstanceId={instanceId}
-        />
-      }
-    >
-      <SettingsPageContainer>
-        {isEditorTab && (
-          <SettingsLogicFunctionCodeEditorTab
-            files={files}
-            handleExecute={handleTestFunction}
-            onChange={onChange('sourceHandlerCode')}
-            isTesting={isExecuting}
-            applicationVariableKeys={applicationVariableKeys}
-          />
-        )}
-        {isTriggersTab && (
-          <SettingsLogicFunctionTriggersTab
-            formValues={formValues}
-            onChange={onChange}
-            readonly={isReadonly}
-            applicationName={applicationName}
-          />
-        )}
-        {isSettingsTab && (
-          <SettingsLogicFunctionSettingsTab
-            formValues={formValues}
-            onChange={onChange}
+    !loading &&
+    !applicationLoading && (
+      <SettingsPageLayout
+        pageTitle={formValues.name}
+        title={
+          <SettingsLogicFunctionLabelContainer
+            value={formValues.name}
+            onChange={onChange('name')}
             readonly={isReadonly}
           />
-        )}
-        {isTestTab && (
-          <SettingsLogicFunctionTestTab
-            handleExecute={executeLogicFunction}
-            logicFunctionId={logicFunctionId}
-            formValues={formValues}
-            isTesting={isExecuting}
+        }
+        links={breadcrumbLinks}
+        secondaryBar={
+          <SettingsTabBar
+            aria-label={t`Function details`}
+            tabs={tabs}
+            componentInstanceId={instanceId}
           />
-        )}
-      </SettingsPageContainer>
-    </SettingsPageLayout>
+        }
+      >
+        <SettingsPageContainer>
+          {isEditorTab && (
+            <SettingsLogicFunctionCodeEditorTab
+              files={files}
+              handleExecute={handleTestFunction}
+              onChange={onChange('sourceHandlerCode')}
+              isTesting={isExecuting}
+              applicationVariableKeys={applicationVariableKeys}
+            />
+          )}
+          {isTriggersTab && (
+            <SettingsLogicFunctionTriggersTab
+              formValues={formValues}
+              onChange={onChange}
+              readonly={isReadonly}
+              applicationName={applicationName}
+            />
+          )}
+          {isSettingsTab && (
+            <SettingsLogicFunctionSettingsTab
+              formValues={formValues}
+              onChange={onChange}
+              readonly={isReadonly}
+            />
+          )}
+          {isTestTab && (
+            <SettingsLogicFunctionTestTab
+              handleExecute={executeLogicFunction}
+              logicFunctionId={logicFunctionId}
+              formValues={formValues}
+              isTesting={isExecuting}
+            />
+          )}
+        </SettingsPageContainer>
+      </SettingsPageLayout>
+    )
   );
 };

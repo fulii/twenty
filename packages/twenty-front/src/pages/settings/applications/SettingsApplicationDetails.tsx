@@ -33,7 +33,7 @@ import {
 import {
   IconApps,
   IconDeviceFloppy,
-  IconInfoCircle,
+  IconSettings,
   IconVariable,
 } from 'twenty-ui/icon';
 import { useIcons } from 'twenty-ui/icon/provider';
@@ -204,7 +204,7 @@ export const SettingsApplicationDetails = () => {
     });
 
   const tabs: SingleTabProps[] = [
-    { id: SETTINGS_GENERAL_TAB_ID, title: t`Overview`, Icon: IconInfoCircle },
+    { id: SETTINGS_GENERAL_TAB_ID, title: t`General`, Icon: IconSettings },
     ...(hasVariablesTab
       ? [
           {
@@ -230,20 +230,6 @@ export const SettingsApplicationDetails = () => {
     tabs.map((tab) => tab.id),
   );
 
-  const configurationLinks = tabs
-    .filter((tab) => tab.id !== SETTINGS_GENERAL_TAB_ID)
-    .map((tab) => ({
-      id: tab.id,
-      title: tab.title,
-      Icon: tab.Icon,
-      to: getSettingsPath(
-        SettingsPath.ApplicationDetail,
-        { applicationId },
-        undefined,
-        tab.id,
-      ),
-    }));
-
   const configurationTabId = getApplicationConfigurationTabId({
     hasVariablesTab,
     settingsMenuItems: workspaceSettingsMenuItems,
@@ -261,17 +247,6 @@ export const SettingsApplicationDetails = () => {
   const goToConfigurationTab = isDefined(configurationTabLocation)
     ? () => redirect(configurationTabLocation)
     : undefined;
-
-  const healthCheckBanner =
-    isDefined(application) && !hasMissingRequiredVariables ? (
-      <SettingsApplicationHealthCheckBanner
-        applicationId={applicationId}
-        healthCheckFamilyState={
-          WORKSPACE_APPLICATION_HEALTH_CHECK_RUNNER.healthCheckFamilyState
-        }
-        fallbackLocation={configurationTabLocation}
-      />
-    ) : null;
 
   const renderActiveTabContent = () => {
     if (isUnavailable) {
@@ -310,12 +285,10 @@ export const SettingsApplicationDetails = () => {
             displayName={displayName}
             description={description}
             coverImageUrl={coverImageUrl}
-            healthCheckBanner={healthCheckBanner}
             marketplaceUniversalIdentifier={detail?.universalIdentifier}
             isMarketplaceApplication={isMarketplaceApplication}
             hasUpdate={hasUpdate}
             latestAvailableVersion={latestAvailableVersion ?? undefined}
-            configurationLinks={configurationLinks}
             onUpgrade={handleUpgrade}
             isUpgrading={isUpgrading}
             upgradeProgress={upgradeProgress}
@@ -411,13 +384,21 @@ export const SettingsApplicationDetails = () => {
             />
           )}
         {isDefined(application) && !hasMissingRequiredVariables && (
-          <SettingsApplicationHealthCheckEffect
-            key={`${applicationId}-${application.healthCheckLogicFunctionId}`}
-            applicationId={applicationId}
-            runner={WORKSPACE_APPLICATION_HEALTH_CHECK_RUNNER}
-          />
+          <>
+            <SettingsApplicationHealthCheckEffect
+              key={`${applicationId}-${application.healthCheckLogicFunctionId}`}
+              applicationId={applicationId}
+              runner={WORKSPACE_APPLICATION_HEALTH_CHECK_RUNNER}
+            />
+            <SettingsApplicationHealthCheckBanner
+              applicationId={applicationId}
+              healthCheckFamilyState={
+                WORKSPACE_APPLICATION_HEALTH_CHECK_RUNNER.healthCheckFamilyState
+              }
+              fallbackLocation={configurationTabLocation}
+            />
+          </>
         )}
-        {activeTabId !== SETTINGS_GENERAL_TAB_ID && healthCheckBanner}
         <SettingsApplicationStoppedBanner
           applicationUniversalIdentifier={application?.universalIdentifier}
         />

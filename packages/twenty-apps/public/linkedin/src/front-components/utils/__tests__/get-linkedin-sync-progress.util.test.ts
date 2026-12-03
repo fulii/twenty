@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { formatLinkedinSyncProgressLabel } from 'src/front-components/utils/format-linkedin-sync-progress-label.util';
 import { getLinkedinSyncProgress } from 'src/front-components/utils/get-linkedin-sync-progress.util';
 import { type LinkedinHistoryImportState } from 'src/types/linkedin-history-import-state.type';
 
@@ -38,11 +39,18 @@ describe('getLinkedinSyncProgress', () => {
     ).toBe(99);
   });
 
-  it('starts at 0% while conversations are still being collected', () => {
+  it('is unknown when LinkedIn gave no total', () => {
     expect(
       getLinkedinSyncProgress(
         buildHistoryImport({ processedConversationCount: 40 }),
       ),
-    ).toBe(0);
+    ).toBeUndefined();
+  });
+});
+
+describe('formatLinkedinSyncProgressLabel', () => {
+  it('pads single digits so the label keeps its width', () => {
+    expect(formatLinkedinSyncProgressLabel(7)).toBe(' (7%)');
+    expect(formatLinkedinSyncProgressLabel(42)).toBe('(42%)');
   });
 });

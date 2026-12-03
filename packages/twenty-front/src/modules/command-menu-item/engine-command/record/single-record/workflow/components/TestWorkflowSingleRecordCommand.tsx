@@ -5,7 +5,6 @@ import { useHeadlessCommandContextApi } from '@/command-menu-item/engine-command
 import { useRunWorkflowVersion } from '@/workflow/hooks/useRunWorkflowVersion';
 import { useWorkflowVersionContent } from '@/workflow/workflow-version/hooks/useWorkflowVersionContent';
 import { useWorkflowWithCurrentVersion } from '@/workflow/hooks/useWorkflowWithCurrentVersion';
-import { useAppEventsForWorkflowTrigger } from '@/workflow/workflow-trigger/hooks/useAppEventsForWorkflowTrigger';
 import { getTestPayloadFromTrigger } from '@/workflow/workflow-trigger/utils/getTestPayloadFromTrigger';
 import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
@@ -24,8 +23,6 @@ export const TestWorkflowSingleRecordCommand = () => {
   const { content } = useWorkflowVersionContent(
     workflowWithCurrentVersion?.currentVersion.id,
   );
-  const { appEvents, isLoading: isLoadingAppEvents } =
-    useAppEventsForWorkflowTrigger();
 
   if (!isDefined(recordId)) {
     throw new Error(doNotTranslate('Record ID is required to test workflow'));
@@ -55,18 +52,14 @@ export const TestWorkflowSingleRecordCommand = () => {
         savedDraftFlow?.workflowVersionId ??
         workflowWithCurrentVersion.currentVersion.id,
       workflowId: workflowWithCurrentVersion.id,
-      payload: getTestPayloadFromTrigger({ trigger, appEvents }),
+      payload: getTestPayloadFromTrigger(trigger),
     });
   };
 
   return (
     <HeadlessEngineCommandWrapperEffect
       execute={handleExecute}
-      ready={
-        isDefined(workflowWithCurrentVersion) &&
-        isDefined(content) &&
-        !isLoadingAppEvents
-      }
+      ready={isDefined(workflowWithCurrentVersion) && isDefined(content)}
     />
   );
 };

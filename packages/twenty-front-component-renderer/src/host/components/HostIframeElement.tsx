@@ -5,7 +5,6 @@ import {
   isNonEmptyArray,
 } from 'twenty-shared/utils';
 
-import { FRONT_COMPONENT_HOST_UI_CLASS_NAME } from '@/constants/FrontComponentHostUiClassName';
 import { FrontComponentIframeHostContext } from '@/host/elements/contexts/FrontComponentIframeHostContext';
 import { useComposedElementRef } from '@/host/elements/hooks/useComposedElementRef';
 import { useHtmlHostElementProps } from '@/host/elements/hooks/useHtmlHostElementProps';
@@ -42,7 +41,6 @@ export const HostIframeElement = ({
       <IframeHost
         iframeProps={iframeProps}
         iframeElement={iframeElement}
-        hostUiClassName={FRONT_COMPONENT_HOST_UI_CLASS_NAME}
         renderIframe={({ allow, sandbox }) =>
           createPlainHostElement({
             htmlTag: 'iframe',

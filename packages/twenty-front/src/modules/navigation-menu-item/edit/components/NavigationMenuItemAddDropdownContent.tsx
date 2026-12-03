@@ -3,13 +3,15 @@ import { type NavigationMenuItemSection } from '@/navigation-menu-item/common/ty
 import { NavigationMenuItemInsertionPreviewEffect } from '@/navigation-menu-item/edit/effect-components/NavigationMenuItemInsertionPreviewEffect';
 import { useNavigationMenuItemAddOptions } from '@/navigation-menu-item/edit/hooks/useNavigationMenuItemAddOptions';
 import { type NavigationMenuItemAddStep } from '@/navigation-menu-item/edit/types/NavigationMenuItemAddStep';
+import { navigationMenuItemsWithHiddenSelector } from '@/navigation-menu-item/common/states/navigationMenuItemsWithHiddenSelector';
+import { getHiddenWorkspaceNavigationMenuItems } from '@/navigation-menu-item/common/utils/getHiddenWorkspaceNavigationMenuItems';
 import { getNavigationMenuItemTabId } from '@/navigation-menu-item/common/utils/getNavigationMenuItemTabId';
 import { getNavigationMenuItemContainerId } from '@/navigation-menu-item/common/utils/getNavigationMenuItemContainerId';
-import { useWorkspaceSidebarRootContainerId } from '@/navigation-menu-item/display/hooks/useWorkspaceSidebarRootContainerId';
 import { navigationMenuItemIdToRenameState } from '@/navigation-menu-item/common/states/navigationMenuItemIdToRenameState';
 import { NavigationMenuAddSectionHiddenItems } from '@/navigation-menu-item/edit/components/NavigationMenuAddSectionHiddenItems';
 import { NavigationMenuItemSelectableItem } from '@/navigation-menu-item/edit/components/NavigationMenuItemSelectableItem';
 import { type NavigationMenuItemOption } from '@/navigation-menu-item/edit/types/NavigationMenuItemOption';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useSetAtomState } from '@/ui/utilities/state/jotai/hooks/useSetAtomState';
 import { selectedNavigationMenuItemIdInEditModeState } from '@/navigation-menu-item/common/states/selectedNavigationMenuItemIdInEditModeState';
 import { Fragment, useState } from 'react';
@@ -33,6 +35,7 @@ const STEP_BY_PAGE: Partial<Record<string, Step>> = {
   [VIEW_OBJECT_PAGE]: 'view',
   record: 'record',
   page: 'page',
+  nativePage: 'nativePage',
   automation: 'automation',
 };
 
@@ -69,7 +72,6 @@ export const NavigationMenuItemAddDropdownContent = ({
   const [objectId, setObjectId] = useState<string | null>(null);
   const { currentItems, createItem } =
     useNavigationMenuItemEditController(section);
-  const workspaceSidebarRootContainerId = useWorkspaceSidebarRootContainerId();
   const insertionIndex =
     position ??
     currentItems.filter(
@@ -87,14 +89,24 @@ export const NavigationMenuItemAddDropdownContent = ({
         items: currentItems,
       }) === targetTabId,
   );
-  const targetContainerId =
-    getNavigationMenuItemContainerId({
-      item: { parentId },
-      items: currentItems,
-    }) ?? workspaceSidebarRootContainerId;
+  const navigationMenuItemsWithHidden = useAtomStateValue(
+    navigationMenuItemsWithHiddenSelector,
+  );
+  const hiddenNavigationMenuItemsInTab =
+    section === 'workspace'
+      ? getHiddenWorkspaceNavigationMenuItems({
+          navigationMenuItems: navigationMenuItemsWithHidden,
+          excludedIds: new Set(currentTabItems.map(({ id }) => id)),
+          tabId: targetTabId,
+        })
+      : [];
+  const targetContainerId = getNavigationMenuItemContainerId({
+    item: { parentId },
+    items: currentItems,
+  });
   const isInTargetContainer = (item: (typeof currentItems)[number]) =>
-    (getNavigationMenuItemContainerId({ item, items: currentItems }) ??
-      workspaceSidebarRootContainerId) === targetContainerId;
+    getNavigationMenuItemContainerId({ item, items: currentItems }) ===
+    targetContainerId;
 
   const navigate = (next: Step) => {
     goToPage(next);
@@ -114,19 +126,19 @@ export const NavigationMenuItemAddDropdownContent = ({
   };
   const {
     getItems,
-    automationStepItemGroups,
+    automationItemGroups,
     automationLoading,
     standalonePagesLoading,
     standalonePagesError,
     recordSearchLoading,
     isSearchDebouncing,
   } = useNavigationMenuItemAddOptions({
-    section,
     step,
     search,
     objectId,
     parentId,
     currentItems: currentTabItems.filter(isInTargetContainer),
+    hiddenItems: hiddenNavigationMenuItemsInTab.filter(isInTargetContainer),
     isSearchingAllItems,
     addItem,
     navigateToStep: navigate,
@@ -143,6 +155,7 @@ export const NavigationMenuItemAddDropdownContent = ({
     view: t`View`,
     record: t`Record`,
     page: t`Page`,
+    nativePage: t`Native page`,
     automation: t`Automations`,
   };
 
@@ -157,6 +170,10 @@ export const NavigationMenuItemAddDropdownContent = ({
         { label: t`Objects`, items: getItems('object').filter(matchesSearch) },
         { label: t`Views`, items: getItems('view').filter(matchesSearch) },
         { label: t`Pages`, items: getItems('page').filter(matchesSearch) },
+        {
+          label: t`Native pages`,
+          items: getItems('nativePage').filter(matchesSearch),
+        },
         {
           label: t`Automations`,
           items: getItems('automation').filter(matchesSearch),
@@ -177,7 +194,7 @@ export const NavigationMenuItemAddDropdownContent = ({
     }
 
     if (step === 'automation') {
-      return automationStepItemGroups.map((group) => ({
+      return automationItemGroups.map((group) => ({
         label: group.label,
         items: group.items.filter(matchesSearch),
       }));

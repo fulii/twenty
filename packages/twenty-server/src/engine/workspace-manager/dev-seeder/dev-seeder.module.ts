@@ -1,4 +1,3 @@
-import { AgentChatChannelModule } from 'src/engine/metadata-modules/agent-chat-channel/agent-chat-channel.module';
 import { AiAgentExecutionModule } from 'src/engine/metadata-modules/ai/ai-agent-execution/ai-agent-execution.module';
 import { AiAgentModule } from 'src/engine/metadata-modules/ai/ai-agent/ai-agent.module';
 import { AgentChatThreadModule } from 'src/engine/metadata-modules/ai/ai-chat/agent-chat-thread.module';
@@ -12,7 +11,6 @@ import { ApplicationModule } from 'src/engine/core-modules/application/applicati
 import { SdkClientModule } from 'src/engine/core-modules/sdk-client/sdk-client.module';
 import { SecretEncryptionModule } from 'src/engine/core-modules/secret-encryption/secret-encryption.module';
 import { UserWorkspaceModule } from 'src/engine/core-modules/user-workspace/user-workspace.module';
-import { ChannelVisibilityModule } from 'src/engine/permissions/channel-visibility/channel-visibility.module';
 import { RecordShareModule } from 'src/engine/permissions/record-share/record-share.module';
 import { WorkflowVersionEntity } from 'src/engine/core-modules/workflow/entities/workflow-version.entity';
 import { WorkflowEntity } from 'src/engine/core-modules/workflow/entities/workflow.entity';
@@ -35,7 +33,6 @@ import { WorkspaceDataSourceModule } from 'src/engine/workspace-datasource/works
 import { DevSeederPermissionsService } from 'src/engine/workspace-manager/dev-seeder/core/services/dev-seeder-permissions.service';
 import { DevSeederAgentChatChannelWorkspaceService } from 'src/engine/workspace-manager/dev-seeder/data/services/dev-seeder-agent-chat-channel.workspace-service';
 import { DevSeederAgentChatPendingInputWorkspaceService } from 'src/engine/workspace-manager/dev-seeder/data/services/dev-seeder-agent-chat-pending-input.workspace-service';
-import { DevSeederAgentChatToolCallWorkspaceService } from 'src/engine/workspace-manager/dev-seeder/data/services/dev-seeder-agent-chat-tool-call.workspace-service';
 import { DevSeederDataService } from 'src/engine/workspace-manager/dev-seeder/data/services/dev-seeder-data.service';
 import { DevSeederWorkflowPendingInputWorkspaceService } from 'src/engine/workspace-manager/dev-seeder/data/services/dev-seeder-workflow-pending-input.workspace-service';
 import { TimelineActivitySeederService } from 'src/engine/workspace-manager/dev-seeder/data/services/timeline-activity-seeder.service';
@@ -50,7 +47,6 @@ import { WorkflowRunModule } from 'src/modules/workflow/workflow-runner/workflow
 
 @Module({
   imports: [
-    AgentChatChannelModule,
     AgentChatThreadModule,
     AgentHistoryModule,
     AiAgentExecutionModule,
@@ -61,7 +57,6 @@ import { WorkflowRunModule } from 'src/modules/workflow/workflow-runner/workflow
     WorkspaceDataSourceModule,
     WorkspaceCacheStorageModule,
     RoleModule,
-    ChannelVisibilityModule,
     RolePermissionFlagModule,
     RoleTargetModule,
     RoleAssignmentModule,
@@ -97,7 +92,6 @@ import { WorkflowRunModule } from 'src/modules/workflow/workflow-runner/workflow
     TimelineActivitySeederService,
     DevSeederWorkflowPendingInputWorkspaceService,
     DevSeederAgentChatPendingInputWorkspaceService,
-    DevSeederAgentChatToolCallWorkspaceService,
     DevSeederAgentChatChannelWorkspaceService,
     provideWorkspaceScopedRepository(RoleEntity),
     provideWorkspaceScopedRepository(ObjectMetadataEntity),

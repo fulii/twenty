@@ -41,23 +41,19 @@ export class WorkflowTriggerDispatchWorkspaceService {
   }: {
     jobData: WorkflowTriggerJobData;
     jobOptions: QueueJobOptions;
-  }): Promise<boolean> {
+  }): Promise<void> {
     try {
       await this.messageQueueService.add<WorkflowTriggerJobData>(
         WorkflowTriggerJob.name,
         jobData,
         jobOptions,
       );
-
-      return true;
     } catch (error) {
       if (!(error instanceof MessageQueueException)) {
         throw error;
       }
 
       await this.recordRefusedDispatch({ jobData, exception: error });
-
-      return false;
     }
   }
 

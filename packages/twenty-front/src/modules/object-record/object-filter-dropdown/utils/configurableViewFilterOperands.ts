@@ -8,7 +8,6 @@ export const configurableViewFilterOperands = new Set<ViewFilterOperand>([
   ViewFilterOperand.GREATER_THAN_OR_EQUAL,
   ViewFilterOperand.IS_BEFORE,
   ViewFilterOperand.IS_AFTER,
-  ViewFilterOperand.IS_BETWEEN,
   ViewFilterOperand.CONTAINS,
   ViewFilterOperand.DOES_NOT_CONTAIN,
   ViewFilterOperand.IS_RELATIVE,

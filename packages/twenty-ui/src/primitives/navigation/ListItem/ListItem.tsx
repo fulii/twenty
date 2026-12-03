@@ -30,7 +30,6 @@ export const ListItem = ({
   shortcut,
   shortcutJoinLabel,
   hasSubmenu = false,
-  isContentFullWidth = false,
   className,
   children,
   render,
@@ -59,7 +58,6 @@ export const ListItem = ({
       'data-actions-placement': actionsPlacement,
       'data-description-placement': descriptionPlacement,
       'data-selection-appearance': selectionAppearance,
-      'data-content-full-width': isContentFullWidth || undefined,
       className: clsx(styles.root, className),
       children: (
         <>

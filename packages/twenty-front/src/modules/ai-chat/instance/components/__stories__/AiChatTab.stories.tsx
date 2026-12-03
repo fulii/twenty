@@ -19,7 +19,6 @@ import { newAiChatThreadIdState } from '@/ai-chat/states/newAiChatThreadIdState'
 import { aiChatThreadDisplayedMessagesFamilyState } from '@/ai-chat/states/display/aiChatThreadDisplayedMessagesFamilyState';
 import { aiChatComposerNewThreadRecipientsFamilyState } from '@/ai-chat/composer/states/aiChatComposerNewThreadRecipientsFamilyState';
 import { currentWorkspaceMembersState } from '@/auth/states/currentWorkspaceMembersState';
-import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { aiChatThreadReplyIsSendingFamilyState } from '@/ai-chat/states/reply/aiChatThreadReplyIsSendingFamilyState';
 import { initializeNewAiChatStory } from '@/inbox/testing/initializeNewAiChatStory';
 import { hasRequestedWorkspaceSetupChatState } from '@/onboarding/states/hasRequestedWorkspaceSetupChatState';
@@ -31,10 +30,7 @@ import { ChatObjectMetadataDecorator } from '~/testing/decorators/ChatObjectMeta
 import { ObjectMetadataItemsDecorator } from '~/testing/decorators/ObjectMetadataItemsDecorator';
 import { RootDecorator } from '~/testing/decorators/RootDecorator';
 import { ToastDecorator } from '~/testing/decorators/ToastDecorator';
-import {
-  mockCurrentWorkspace,
-  mockedWorkspaceMemberData,
-} from '~/testing/mock-data/users';
+import { mockedWorkspaceMemberData } from '~/testing/mock-data/users';
 
 const StyledPageChat = styled.div`
   display: flex;
@@ -314,9 +310,6 @@ export const NewChatSuggestedPrompt: Story = {
 
 export const WorkspaceSetup: Story = {
   decorators: [ChatObjectMetadataDecorator, ObjectMetadataItemsDecorator],
-  beforeEach: () => {
-    jotaiStore.set(currentWorkspaceState.atom, mockCurrentWorkspace);
-  },
   render: () => <WorkspaceSetupChatStory />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -329,9 +322,6 @@ export const WorkspaceSetup: Story = {
 
 export const WorkspaceSetupCompletion: Story = {
   decorators: [ChatObjectMetadataDecorator, ObjectMetadataItemsDecorator],
-  beforeEach: () => {
-    jotaiStore.set(currentWorkspaceState.atom, mockCurrentWorkspace);
-  },
   render: () => <WorkspaceSetupChatStory />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

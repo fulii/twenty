@@ -104,7 +104,6 @@ export const seedFrontComponentPreviewWorkspace = (isEnabled = true) => {
   jotaiStore.set(currentWorkspaceState.atom, {
     ...mockCurrentWorkspace,
     featureFlags: [
-      ...mockCurrentWorkspace.featureFlags,
       {
         key: FeatureFlagKey.IS_AI_CHAT_COMPONENT_BUILDER_ENABLED,
         value: isEnabled,

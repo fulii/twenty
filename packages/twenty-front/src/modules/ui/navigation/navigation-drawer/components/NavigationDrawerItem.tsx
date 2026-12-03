@@ -98,7 +98,7 @@ const StyledItem = styled.button<StyledItemProps>`
       : `calc(${themeCssVariables.spacing[2]} - 1px)`};
   padding-right: ${({ hasRightOptions, isNavigationDrawerExpanded }) =>
     hasRightOptions && isNavigationDrawerExpanded
-      ? `calc(${themeCssVariables.spacing['0.5']} - 1px)`
+      ? themeCssVariables.spacing['0.5']
       : themeCssVariables.spacing[1]};
   padding-top: ${themeCssVariables.spacing[1]};
   pointer-events: ${({ isSoon, variant }) =>
@@ -138,7 +138,6 @@ const StyledLabelParent = styled.div`
   align-items: center;
   display: flex;
   flex: 1 1 auto;
-  gap: ${themeCssVariables.spacing[1]};
   min-width: 0px;
   overflow: hidden;
   text-overflow: clip;
@@ -152,7 +151,10 @@ const StyledLabelParent = styled.div`
 const StyledItemLabel = styled.span<{ $isUnread: boolean }>`
   color: ${({ $isUnread }) =>
     $isUnread ? themeCssVariables.font.color.primary : 'inherit'};
-  font-weight: ${themeCssVariables.font.weight.medium};
+  font-weight: ${({ $isUnread }) =>
+    $isUnread
+      ? themeCssVariables.font.weight.semiBold
+      : themeCssVariables.font.weight.medium};
 `;
 
 const StyledItemSecondaryLabel = styled.span`
@@ -208,7 +210,7 @@ const StyledRightOptionsVisbility = styled.div`
 
   &[data-visible='true'],
   .navigation-drawer-item:hover &,
-  .navigation-drawer-item:has(:focus-visible) & {
+  .navigation-drawer-item:focus-within & {
     clip-path: unset;
     display: flex;
     height: unset;
@@ -223,7 +225,6 @@ export const NavigationDrawerItem = ({
   className,
   label,
   secondaryLabel,
-  accessibleSecondaryLabel,
   indentationLevel = DEFAULT_INDENTATION_LEVEL,
   Icon,
   trailingIcon,
@@ -436,12 +437,6 @@ export const NavigationDrawerItem = ({
                           {secondaryLabel}
                         </StyledItemSecondaryLabel>
                       )}
-                      {isDefined(accessibleSecondaryLabel) && (
-                        <VisuallyHidden>
-                          {' · '}
-                          {accessibleSecondaryLabel}
-                        </VisuallyHidden>
-                      )}
                     </>
                   }
                   tooltipContent={
@@ -449,7 +444,6 @@ export const NavigationDrawerItem = ({
                   }
                 />
               )}
-              {isExpanded && trailingIcon}
             </StyledLabelParent>
 
             {showStyledSpacer && <StyledSpacer />}
@@ -523,6 +517,12 @@ export const NavigationDrawerItem = ({
                     {rightOptions}
                   </StyledRightOptionsVisbility>
                 </StyledRightOptionsContainer>
+              </NavigationDrawerAnimatedCollapseWrapper>
+            )}
+
+            {isDefined(trailingIcon) && (
+              <NavigationDrawerAnimatedCollapseWrapper>
+                {trailingIcon}
               </NavigationDrawerAnimatedCollapseWrapper>
             )}
           </StyledItemElementsContainer>

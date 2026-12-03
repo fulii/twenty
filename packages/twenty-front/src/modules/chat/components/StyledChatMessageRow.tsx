@@ -20,10 +20,8 @@ export const StyledChatMessageRow = styled.div<{
     outline: none;
   }
 
-  &:hover:not(:has([data-hover-card-ignore]:hover)) .message-actions,
-  &:focus-visible .message-actions,
-  &:has(:focus-visible):not(:has([data-hover-card-ignore]:hover))
-    .message-actions {
+  &:hover .message-actions,
+  &:focus-within .message-actions {
     opacity: 1;
     pointer-events: auto;
   }
@@ -50,7 +48,7 @@ export const StyledChatMessageRow = styled.div<{
     z-index: -1;
   }
 
-  &[data-hover-card]:hover:not(:has([data-hover-card-ignore]:hover))::before {
+  &[data-hover-card]:hover::before {
     opacity: 1;
   }
 `;

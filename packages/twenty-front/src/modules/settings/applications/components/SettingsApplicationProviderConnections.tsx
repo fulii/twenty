@@ -2,7 +2,6 @@ import { SettingsAppPreferencesConnectionsTable } from '@/settings/app-preferenc
 import { SettingsApplicationConnectCard } from '@/settings/app-preferences/components/SettingsApplicationConnectCard';
 import { type ApplicationWithPreferences } from '@/settings/app-preferences/types/ApplicationWithPreferences';
 import { SettingsApplicationAddConnectionButton } from '@/settings/applications/components/SettingsApplicationAddConnectionButton';
-import { SettingsApplicationConnectionChecks } from '@/settings/applications/components/SettingsApplicationConnectionChecks';
 import { type ConnectedAccount } from '@/accounts/types/ConnectedAccount';
 import { isNonEmptyArray } from 'twenty-shared/utils';
 
@@ -10,7 +9,7 @@ type SettingsApplicationProviderConnectionsProps = {
   applicationId: string;
   connectionProvider: Pick<
     ApplicationWithPreferences['connectionProviders'][number],
-    'id' | 'name' | 'type' | 'displayName' | 'logoUrl' | 'hasConnectionCheck'
+    'name' | 'type' | 'logoUrl'
   >;
   connections: ConnectedAccount[];
   canStartAuthorization: boolean;
@@ -31,10 +30,6 @@ export const SettingsApplicationProviderConnections = ({
   if (isLoading || isNonEmptyArray(connections)) {
     return (
       <>
-        <SettingsApplicationConnectionChecks
-          connectionProvider={connectionProvider}
-          connections={connections}
-        />
         <SettingsAppPreferencesConnectionsTable
           applicationId={applicationId}
           connectionProviderName={connectionProvider.name}

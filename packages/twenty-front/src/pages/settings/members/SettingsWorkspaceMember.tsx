@@ -1,4 +1,3 @@
-import { SettingsSkeletonLoader } from '@/settings/components/SettingsSkeletonLoader';
 import { useParams } from 'react-router-dom';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -192,9 +191,7 @@ export const SettingsWorkspaceMember = () => {
   return (
     <>
       <SettingsRolesQueryEffect />
-      {isLoading ? (
-        <SettingsSkeletonLoader />
-      ) : (
+      {isLoading ? null : (
         <SettingsPageLayout
           title={`${member.name.firstName} ${member.name.lastName}`}
           links={[

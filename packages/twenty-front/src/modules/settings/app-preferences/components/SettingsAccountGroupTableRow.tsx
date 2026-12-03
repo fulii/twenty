@@ -1,18 +1,24 @@
-import { AppChip } from '@/applications/components/AppChip';
 import { SettingsAccountGroupUsedBy } from '@/settings/app-preferences/components/SettingsAccountGroupUsedBy';
 import { SettingsAppPreferencesRowDropdownMenu } from '@/settings/app-preferences/components/SettingsAppPreferencesRowDropdownMenu';
 import { SettingsConnectedAccountIcon } from '@/settings/accounts/components/SettingsConnectedAccountIcon';
-import { SettingsApplicationConnectionStatus } from '@/settings/applications/components/SettingsApplicationConnectionStatus';
 import { SettingsConnectedAccountSyncStatus } from '@/settings/app-preferences/components/SettingsConnectedAccountSyncStatus';
 import { SettingsBuiltInAccountAppPermissionsCell } from '@/settings/app-preferences/components/SettingsBuiltInAccountAppPermissionsCell';
+import { SyncStatus } from '@/settings/accounts/constants/SyncStatus';
 import { type ConnectedAccountGroup } from '@/settings/app-preferences/types/ConnectedAccountGroup';
 import { type BuiltInAccountApp } from '@/settings/app-preferences/types/BuiltInAccountApp';
+import { computeSyncStatus } from '@/settings/accounts/utils/computeSyncStatus';
 import { getConnectedAccountSettingsChannels } from '@/settings/app-preferences/utils/getConnectedAccountSettingsChannels';
 import { SettingsApplicationTableRow } from '@/settings/applications/components/SettingsApplicationTableRow';
 import { SettingsPath } from 'twenty-shared/types';
 import { getSettingsPath, isDefined } from 'twenty-shared/utils';
 import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/typography';
 import { useTheme } from 'twenty-ui/theme';
+
+const DISPLAYED_SYNC_STATUSES: ReadonlySet<SyncStatus> = new Set([
+  SyncStatus.FAILED,
+  SyncStatus.PENDING_CONFIGURATION,
+  SyncStatus.IMPORTING,
+]);
 
 type SettingsAccountGroupTableRowProps = {
   group: ConnectedAccountGroup;
@@ -28,16 +34,24 @@ export const SettingsAccountGroupTableRow = ({
   const theme = useTheme();
   const { builtInAccount } = group;
 
-  const appAccount = group.appAccounts[0];
+  const ProviderIcon = SettingsConnectedAccountIcon({
+    account: builtInAccount ?? group.appAccounts[0],
+  });
   const { messageChannel, calendarChannel } =
     getConnectedAccountSettingsChannels(builtInAccount);
   const hasSettings =
     isDefined(messageChannel) ||
     isDefined(calendarChannel) ||
     hasApplicationSettings;
-  const ProviderIcon = isDefined(builtInAccount)
-    ? SettingsConnectedAccountIcon({ account: builtInAccount })
-    : undefined;
+  const shouldShowSyncStatus =
+    isDefined(builtInAccount) &&
+    (isDefined(builtInAccount.archivedAt) ||
+      DISPLAYED_SYNC_STATUSES.has(
+        computeSyncStatus(
+          builtInAccount.messageChannels[0],
+          builtInAccount.calendarChannels[0],
+        ),
+      ));
 
   return (
     <SettingsApplicationTableRow
@@ -52,24 +66,16 @@ export const SettingsAccountGroupTableRow = ({
       }
       name={
         <>
-          {isDefined(ProviderIcon) ? (
-            <ProviderIcon
-              size={theme.icon.size.md}
-              stroke={theme.icon.stroke.sm}
-            />
-          ) : (
-            <AppChip applicationId={appAccount?.applicationId} chipOnly />
-          )}
+          <ProviderIcon
+            size={theme.icon.size.md}
+            stroke={theme.icon.stroke.sm}
+          />
           <OverflowingTextWithTooltip text={group.handle} />
         </>
       }
       middle={
-        isDefined(builtInAccount) ? (
+        shouldShowSyncStatus && (
           <SettingsConnectedAccountSyncStatus account={builtInAccount} />
-        ) : (
-          isDefined(appAccount) && (
-            <SettingsApplicationConnectionStatus connection={appAccount} />
-          )
         )
       }
       details={

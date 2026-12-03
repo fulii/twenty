@@ -55,7 +55,7 @@ export class CommonResultGettersService {
   private objectHandlers: Map<string, QueryResultGetterHandlerInterface>;
   private fieldHandlers: Map<
     FieldMetadataType,
-    QueryResultGetterHandlerInterface[]
+    QueryResultGetterHandlerInterface
   >;
 
   constructor(private readonly fileUrlService: FileUrlService) {
@@ -73,21 +73,17 @@ export class CommonResultGettersService {
   }
 
   private initializeFieldHandlers() {
-    const filesFieldHandler = new FilesFieldQueryResultGetterHandler(
-      this.fileUrlService,
-    );
-
     this.fieldHandlers = new Map<
       FieldMetadataType,
-      QueryResultGetterHandlerInterface[]
+      QueryResultGetterHandlerInterface
     >([
-      [FieldMetadataType.FILES, [filesFieldHandler]],
+      [
+        FieldMetadataType.FILES,
+        new FilesFieldQueryResultGetterHandler(this.fileUrlService),
+      ],
       [
         FieldMetadataType.RICH_TEXT,
-        [
-          filesFieldHandler,
-          new RichTextFieldQueryResultGetterHandler(this.fileUrlService),
-        ],
+        new RichTextFieldQueryResultGetterHandler(this.fileUrlService),
       ],
     ]);
   }
@@ -167,10 +163,11 @@ export class CommonResultGettersService {
       .filter(isDefined);
 
     const fieldHandlers = new Set(
-      recordFieldMetadataList.flatMap(
-        (recordFieldMetadata) =>
-          this.fieldHandlers.get(recordFieldMetadata.type) ?? [],
-      ),
+      recordFieldMetadataList
+        .map((recordFieldMetadata) =>
+          this.fieldHandlers.get(recordFieldMetadata.type),
+        )
+        .filter(isDefined),
     );
 
     const handlers = [

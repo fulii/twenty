@@ -6,5 +6,4 @@ export type AskQuestionToolResult = {
   question: AskQuestionItem;
   status: AskQuestionToolStatus;
   answer?: AskQuestionResponse;
-  decidedByWorkspaceMemberId?: string;
 };

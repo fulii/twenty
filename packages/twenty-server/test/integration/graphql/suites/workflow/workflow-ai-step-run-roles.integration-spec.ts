@@ -224,6 +224,11 @@ describe('workflow AI step when a member runs a workspace-owned workflow (integr
       settings: { outputSchema: {} },
       nextStepIds: [step.id],
     };
+    const [{ workspaceWorkflowVersionId }] = await global.testDataSource.query(
+      `SELECT "workspaceWorkflowVersionId" FROM core."workflowVersion" WHERE id = $1`,
+      [coreWorkflowVersionId],
+    );
+
     await global.testDataSource.query(
       `UPDATE core."workflowVersion" SET triggers = $2, steps = $3, status = 'ACTIVE' WHERE id = $1`,
       [
@@ -233,8 +238,8 @@ describe('workflow AI step when a member runs a workspace-owned workflow (integr
       ],
     );
     await global.testDataSource.query(
-      `UPDATE core.workflow SET "lastPublishedCoreWorkflowVersionId" = $2 WHERE id = $1`,
-      [coreWorkflowId, coreWorkflowVersionId],
+      `UPDATE core.workflow SET "lastPublishedCoreWorkflowVersionId" = $2, "lastPublishedVersionId" = $3 WHERE id = $1`,
+      [coreWorkflowId, coreWorkflowVersionId, workspaceWorkflowVersionId],
     );
 
     return coreWorkflowVersionId;
@@ -571,9 +576,9 @@ describe('workflow AI step when a member runs a workspace-owned workflow (integr
     global.testDataSource.query(
       `SELECT part.type, part.state, part."textContent", part."toolOutput" IS NOT NULL AS "hasToolOutput",
          part."providerMetadata"
-       FROM "${schema}"."inboxMessagePart" part
+       FROM "${schema}"."agentMessagePart" part
        WHERE part."messageId" = (
-         SELECT id FROM "${schema}"."inboxMessage"
+         SELECT id FROM "${schema}"."agentMessage"
          WHERE role = 'assistant' ORDER BY "createdAt" DESC LIMIT 1
        )
        ORDER BY part."orderIndex"`,
@@ -630,7 +635,7 @@ describe('workflow AI step when a member runs a workspace-owned workflow (integr
     });
     expect(
       await global.testDataSource.query(
-        `SELECT id FROM "${schema}"."inboxMessage" WHERE "turnId" = $1`,
+        `SELECT id FROM "${schema}"."agentMessage" WHERE "turnId" = $1`,
         [turn.id],
       ),
     ).toEqual([]);

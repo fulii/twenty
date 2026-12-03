@@ -153,12 +153,12 @@ const getChatPageResponse = ({
 
   return HttpResponse.json<GraphQLResponseBody<GraphQLQuery>>({
     data: {
-      inboxThreads: {
-        __typename: 'InboxThreadConnection',
+      agentChatThreads: {
+        __typename: 'AgentChatThreadConnection',
         edges: threads.map((thread) => ({
-          __typename: 'InboxThreadEdge',
+          __typename: 'AgentChatThreadEdge',
           node: {
-            __typename: 'InboxThread',
+            __typename: 'AgentChatThread',
             ...thread,
             createdAt: '2026-10-01T10:00:00.000Z',
             updatedAt: updatedAt ?? thread.updatedAt,
@@ -266,7 +266,7 @@ const meta = {
     msw: {
       handlers: [
         graphql.query<GraphQLQuery, ChatQueryVariables>(
-          'FindManyInboxThreads',
+          'FindManyAgentChatThreads',
           async ({ variables }) => {
             findChats(variables);
 
@@ -354,7 +354,7 @@ const meta = {
       RECENT_THREAD_IDS.includes(id),
     )) {
       jotaiStore.set(recordStoreFamilyState.atomFamily(thread.id), {
-        __typename: 'InboxThread',
+        __typename: 'AgentChatThread',
         ...thread,
         createdAt: '2026-10-01T10:00:00.000Z',
         deletedAt: null,
@@ -391,7 +391,7 @@ const meta = {
       ...noteMetadata,
       id: CHAT_OBJECT_ID,
       nameSingular: StandardObjectNameSingular.AgentChatThread,
-      namePlural: 'inboxThreads',
+      namePlural: 'agentChatThreads',
       labelSingular: 'Chat',
       labelPlural: 'Chats',
       fields: chatFields,

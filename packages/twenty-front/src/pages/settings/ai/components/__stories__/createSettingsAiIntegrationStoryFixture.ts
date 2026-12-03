@@ -61,7 +61,6 @@ export const createSettingsAiIntegrationStoryFixture = () => {
       ...mockCurrentWorkspace,
       aiAdditionalInstructions: null,
       featureFlags: [
-        ...mockCurrentWorkspace.featureFlags,
         {
           __typename: 'FeatureFlag',
           key: FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED,

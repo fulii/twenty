@@ -16,10 +16,8 @@ import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 
 export const SettingsPublicDomainsListCard = ({
   applicationId,
-  primaryPublicDomainId,
 }: {
   applicationId: string;
-  primaryPublicDomainId?: string | null;
 }) => {
   const navigate = useNavigateSettings();
 
@@ -67,23 +65,14 @@ export const SettingsPublicDomainsListCard = ({
           publicDomainId: publicDomain.id,
         })
       }
-      RowRightComponent={({ item: publicDomain }) => {
-        const isPrimary = publicDomain.id === primaryPublicDomainId;
-
-        return (
-          <>
-            {!publicDomain.isValidated && (
-              <Status color="orange">{t`Pending`}</Status>
-            )}
-            {isPrimary && <Status color="gray">{t`Primary`}</Status>}
-            <SettingPublicDomainRowDropdownMenu
-              publicDomain={publicDomain}
-              applicationId={applicationId}
-              isPrimary={isPrimary}
-            />
-          </>
-        );
-      }}
+      RowRightComponent={({ item: publicDomain }) => (
+        <>
+          {!publicDomain.isValidated && (
+            <Status color="orange">{t`Pending`}</Status>
+          )}
+          <SettingPublicDomainRowDropdownMenu publicDomain={publicDomain} />
+        </>
+      )}
       hasFooter
       footerButtonLabel={t`Add Custom Domain`}
       onFooterButtonClick={navigateToCreate}

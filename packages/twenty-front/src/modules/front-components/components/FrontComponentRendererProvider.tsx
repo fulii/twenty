@@ -7,6 +7,7 @@ import {
 import { FrontComponentInputFocusCleanupEffect } from '@/front-components/components/FrontComponentInputFocusCleanupEffect';
 import { FrontComponentManagedIframe } from '@/front-components/media-session/components/FrontComponentManagedIframe';
 import { FrontComponentIframeOwnerProvider } from '@/front-components/media-session/contexts/FrontComponentIframeOwnerContext';
+import { FrontComponentInstanceContext } from '@/front-components/states/contexts/FrontComponentInstanceContext';
 import { usePushFocusItemToFocusStack } from '@/ui/utilities/focus/hooks/usePushFocusItemToFocusStack';
 import { useRemoveFocusItemFromFocusStackById } from '@/ui/utilities/focus/hooks/useRemoveFocusItemFromFocusStackById';
 import { FocusComponentType } from '@/ui/utilities/focus/types/FocusComponentType';
@@ -54,24 +55,28 @@ export const FrontComponentRendererProvider = ({
   );
 
   return (
-    <FrontComponentInputFocusContext.Provider value={setEditableFocused}>
-      <FrontComponentInputFocusCleanupEffect focusId={focusId} />
-      <FrontComponentIframeOwnerProvider
-        value={{
-          owner: {
-            type: 'application',
-            id: applicationId,
-            name: applicationName,
-          },
-          iframeMediaPermissions: applicationGrantedIframeMediaPermissions,
-        }}
-      >
-        <FrontComponentIframeHostContext.Provider
-          value={FrontComponentManagedIframe}
+    <FrontComponentInstanceContext.Provider
+      value={{ instanceId: frontComponentId }}
+    >
+      <FrontComponentInputFocusContext.Provider value={setEditableFocused}>
+        <FrontComponentInputFocusCleanupEffect focusId={focusId} />
+        <FrontComponentIframeOwnerProvider
+          value={{
+            owner: {
+              type: 'application',
+              id: applicationId,
+              name: applicationName,
+            },
+            iframeMediaPermissions: applicationGrantedIframeMediaPermissions,
+          }}
         >
-          {children}
-        </FrontComponentIframeHostContext.Provider>
-      </FrontComponentIframeOwnerProvider>
-    </FrontComponentInputFocusContext.Provider>
+          <FrontComponentIframeHostContext.Provider
+            value={FrontComponentManagedIframe}
+          >
+            {children}
+          </FrontComponentIframeHostContext.Provider>
+        </FrontComponentIframeOwnerProvider>
+      </FrontComponentInputFocusContext.Provider>
+    </FrontComponentInstanceContext.Provider>
   );
 };

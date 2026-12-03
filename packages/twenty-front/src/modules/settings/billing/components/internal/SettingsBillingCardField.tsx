@@ -1,13 +1,34 @@
 import { styled } from '@linaria/react';
 import { type ReactNode } from 'react';
 import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/typography';
-import { type TablerIconsProps } from 'twenty-ui/icon';
+import { type IconComponent, type TablerIconsProps } from 'twenty-ui/icon';
 import { themeCssVariables, useTheme } from 'twenty-ui/theme';
 
-import {
-  StyledDetailFieldLabel,
-  StyledDetailFieldValue,
-} from '@/ui/layout/details/components/DetailFieldRow';
+const StyledBillingFieldRow = styled.div`
+  align-items: center;
+  display: grid;
+  gap: ${themeCssVariables.spacing[1]};
+  grid-template-columns: 92px minmax(0, 1fr);
+  min-height: 24px;
+`;
+
+const StyledBillingFieldLabel = styled.div`
+  align-items: center;
+  color: ${themeCssVariables.font.color.tertiary};
+  display: flex;
+  font-size: ${themeCssVariables.font.size.sm};
+  gap: ${themeCssVariables.spacing[2]};
+  min-width: 0;
+`;
+
+const StyledBillingFieldValue = styled.div`
+  align-items: center;
+  color: ${themeCssVariables.font.color.primary};
+  display: flex;
+  font-size: ${themeCssVariables.font.size.md};
+  font-weight: ${themeCssVariables.font.weight.regular};
+  min-width: 0;
+`;
 
 const StyledScheduledChangeItem = styled.div`
   align-items: center;
@@ -42,6 +63,30 @@ const StyledIncludedBillingItem = styled(StyledScheduledChangeItem)`
   grid-template-columns: max-content minmax(0, 1fr);
 `;
 
+type BillingFieldRowProps = {
+  Icon: IconComponent;
+  label: string;
+  children: ReactNode;
+};
+
+export const BillingFieldRow = ({
+  Icon,
+  label,
+  children,
+}: BillingFieldRowProps) => {
+  const theme = useTheme();
+
+  return (
+    <StyledBillingFieldRow>
+      <StyledBillingFieldLabel>
+        <Icon size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
+        <OverflowingTextWithTooltip text={label} />
+      </StyledBillingFieldLabel>
+      <StyledBillingFieldValue>{children}</StyledBillingFieldValue>
+    </StyledBillingFieldRow>
+  );
+};
+
 export type ScheduledBillingChangeFieldProps = {
   Icon: (props: TablerIconsProps) => ReactNode;
   label: string;
@@ -57,11 +102,11 @@ export const ScheduledBillingChangeField = ({
 
   return (
     <StyledScheduledChangeItem>
-      <StyledDetailFieldLabel>
+      <StyledBillingFieldLabel>
         <Icon size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
         <OverflowingTextWithTooltip text={label} />
-      </StyledDetailFieldLabel>
-      <StyledDetailFieldValue>{value}</StyledDetailFieldValue>
+      </StyledBillingFieldLabel>
+      <StyledBillingFieldValue>{value}</StyledBillingFieldValue>
     </StyledScheduledChangeItem>
   );
 };
@@ -77,11 +122,11 @@ export const IncludedBillingField = ({
 
   return (
     <StyledIncludedBillingItem>
-      <StyledDetailFieldLabel>
+      <StyledBillingFieldLabel>
         <Icon size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
         {label}
-      </StyledDetailFieldLabel>
-      <StyledDetailFieldValue>{value}</StyledDetailFieldValue>
+      </StyledBillingFieldLabel>
+      <StyledBillingFieldValue>{value}</StyledBillingFieldValue>
     </StyledIncludedBillingItem>
   );
 };

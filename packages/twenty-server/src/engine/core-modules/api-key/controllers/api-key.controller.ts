@@ -9,8 +9,6 @@ import {
   Req,
   UseFilters,
   UseGuards,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 
 import { type QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
@@ -22,7 +20,7 @@ import { paginateMetadataRestItems } from 'src/engine/api/rest/metadata/utils/pa
 import { type AuthenticatedRequest } from 'src/engine/api/rest/types/authenticated-request.type';
 import { type ApiKeyEntity } from 'src/engine/core-modules/api-key/api-key.entity';
 import { CreateApiKeyInput } from 'src/engine/core-modules/api-key/dtos/create-api-key.input';
-import { UpdateApiKeyBodyInput } from 'src/engine/core-modules/api-key/dtos/update-api-key-body.input';
+import { UpdateApiKeyInput } from 'src/engine/core-modules/api-key/dtos/update-api-key.input';
 import { ApiKeyService } from 'src/engine/core-modules/api-key/services/api-key.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
@@ -73,7 +71,6 @@ export class ApiKeyController {
   // binding a role above the caller's own.
   @UseGuards(AccessPolicyGuard(API_KEY_ROLE_WRITE_ACCESS_POLICY))
   @Post()
-  @UsePipes(new ValidationPipe())
   async create(
     @Body() createApiKeyDto: CreateApiKeyInput,
     @AuthWorkspace() workspace: WorkspaceEntity,
@@ -91,10 +88,9 @@ export class ApiKeyController {
 
   @UseGuards(AccessPolicyGuard(API_KEY_WRITE_ACCESS_POLICY))
   @Patch(':id')
-  @UsePipes(new ValidationPipe())
   async update(
     @Param('id') id: string,
-    @Body() updateApiKeyDto: UpdateApiKeyBodyInput,
+    @Body() updateApiKeyDto: UpdateApiKeyInput,
     @AuthWorkspace() workspace: WorkspaceEntity,
   ): Promise<ApiKeyEntity | null> {
     const updateData: QueryDeepPartialEntity<ApiKeyEntity> = {};

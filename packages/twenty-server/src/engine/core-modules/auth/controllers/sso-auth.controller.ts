@@ -14,7 +14,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { msg } from '@lingui/core/macro';
 import { generateServiceProviderMetadata } from '@node-saml/node-saml';
 import { isNonEmptyString } from '@sniptt/guards';
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import {
   ApiPath,
   AppPath,
@@ -70,9 +70,8 @@ export class SsoAuthController {
     PublicEndpointGuard,
     NoPermissionGuard,
   )
-  async generateMetadata(
-    @Req() req: Pick<Request, 'params'>,
-  ): Promise<string | void> {
+  // oxlint-disable-next-line typescript/no-explicit-any
+  async generateMetadata(@Req() req: any): Promise<string | void> {
     return generateServiceProviderMetadata({
       wantAssertionsSigned: true,
       issuer: this.ssoService.buildIssuerURL({

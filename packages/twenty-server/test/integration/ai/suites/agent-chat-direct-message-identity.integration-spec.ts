@@ -76,7 +76,7 @@ describe('Canonical direct message identity', () => {
         '"lastActivityAt"',
         '"deletedAt"',
       ])
-      .from(`${context.schema}.inboxThread`, 'thread')
+      .from(`${context.schema}.agentChatThread`, 'thread')
       .where('id = :threadId', { threadId })
       .getRawOne<DirectMessageIdentity>();
 
@@ -102,7 +102,7 @@ describe('Canonical direct message identity', () => {
     const storedThreads = await global.testDataSource
       .createQueryBuilder()
       .select('id')
-      .from(`${context.schema}.inboxThread`, 'thread')
+      .from(`${context.schema}.agentChatThread`, 'thread')
       .where(
         '"directMessageFirstWorkspaceMemberId" = :firstWorkspaceMemberId',
         {
@@ -146,7 +146,7 @@ describe('Canonical direct message identity', () => {
         .createQueryBuilder()
         .delete()
         .from(
-          `${getWorkspaceSchemaName(SEED_YCOMBINATOR_WORKSPACE_ID)}.inboxThread`,
+          `${getWorkspaceSchemaName(SEED_YCOMBINATOR_WORKSPACE_ID)}.agentChatThread`,
         )
         .where('id = :threadId', { threadId: otherWorkspacePair })
         .execute();
@@ -158,7 +158,7 @@ describe('Canonical direct message identity', () => {
     const identity = await global.testDataSource
       .createQueryBuilder()
       .select(`thread."${IS_PRIVATE_COLUMN_NAME}"`, 'isPrivate')
-      .from(`${context.schema}.inboxThread`, 'thread')
+      .from(`${context.schema}.agentChatThread`, 'thread')
       .where('thread.id = :threadId', { threadId })
       .getRawOne<{ isPrivate: boolean }>();
 
@@ -189,13 +189,13 @@ describe('Canonical direct message identity', () => {
       global.testDataSource
         .createQueryBuilder()
         .select('id')
-        .from(`${context.schema}.inboxThreadParticipant`, 'participant')
+        .from(`${context.schema}.agentChatThreadParticipant`, 'participant')
         .where('"threadId" = :threadId', { threadId })
         .getRawMany<{ id: string }>(),
       global.testDataSource
         .createQueryBuilder()
         .select('id')
-        .from(`${context.schema}.inboxMessage`, 'message')
+        .from(`${context.schema}.agentMessage`, 'message')
         .where('"threadId" = :threadId', { threadId })
         .getRawMany<{ id: string }>(),
       global.testDataSource
@@ -223,7 +223,7 @@ describe('Canonical direct message identity', () => {
       global.testDataSource
         .createQueryBuilder()
         .insert()
-        .into(`${context.schema}.inboxThread`)
+        .into(`${context.schema}.agentChatThread`)
         .values({
           id: randomUUID(),
           conversationType: AgentChatThreadConversationType.DIRECT_MESSAGE,
@@ -241,7 +241,7 @@ describe('Canonical direct message identity', () => {
 
     await global.testDataSource
       .createQueryBuilder()
-      .update(`${context.schema}.inboxThread`)
+      .update(`${context.schema}.agentChatThread`)
       .set({ deletedAt: new Date() })
       .where('id = :threadId', { threadId })
       .execute();
@@ -257,7 +257,7 @@ describe('Canonical direct message identity', () => {
 
     await global.testDataSource
       .createQueryBuilder()
-      .update(`${context.schema}.inboxThread`)
+      .update(`${context.schema}.agentChatThread`)
       .set({ isAssistantParticipant: true })
       .where('id = :threadId', { threadId })
       .execute();
@@ -356,7 +356,7 @@ describe('Canonical direct message identity', () => {
     const threadId = await context.createThread();
     const response = await makeGraphqlApiRequest(
       updateOneOperationFactory({
-        objectMetadataSingularName: 'inboxThread',
+        objectMetadataSingularName: 'agentChatThread',
         gqlFields: 'id',
         recordId: threadId,
         data: { [fieldName]: WORKSPACE_MEMBER_DATA_SEED_IDS.JONY },

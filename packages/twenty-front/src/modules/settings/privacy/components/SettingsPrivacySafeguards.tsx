@@ -23,7 +23,7 @@ import {
   StyledSettingsBillingCardTitle,
   StyledSettingsBillingCardTitleLabel,
 } from '@/settings/billing/components/internal/SettingsBillingCard';
-import { DetailFieldRow } from '@/ui/layout/details/components/DetailFieldRow';
+import { BillingFieldRow } from '@/settings/billing/components/internal/SettingsBillingCardField';
 import { SettingsPrivacyCompliance } from '@/settings/privacy/components/SettingsPrivacyCompliance';
 import { TWENTY_REPOSITORY_URL } from '@/settings/privacy/constants/TwentyRepositoryUrl';
 import { openUrlInNewTab } from '~/utils/openUrlInNewTab';
@@ -66,26 +66,26 @@ export const SettingsPrivacySafeguards = () => {
           </StyledSettingsBillingCardHeader>
           <StyledSettingsBillingCardGridBody>
             <StyledSettingsBillingCardFieldList>
-              <DetailFieldRow Icon={IconLock} label={t`Encryption`}>
+              <BillingFieldRow Icon={IconLock} label={t`Encryption`}>
                 {t`In transit and at rest`}
-              </DetailFieldRow>
-              <DetailFieldRow Icon={IconDatabase} label={t`Isolation`}>
+              </BillingFieldRow>
+              <BillingFieldRow Icon={IconDatabase} label={t`Isolation`}>
                 {t`Own database schema`}
-              </DetailFieldRow>
-              <DetailFieldRow Icon={IconCpu} label={t`AI training`}>
+              </BillingFieldRow>
+              <BillingFieldRow Icon={IconCpu} label={t`AI training`}>
                 {t`Never, by Twenty or providers`}
-              </DetailFieldRow>
+              </BillingFieldRow>
             </StyledSettingsBillingCardFieldList>
             <StyledSettingsBillingCardFieldListWithDivider>
-              <DetailFieldRow Icon={IconHistory} label={t`Backups`}>
+              <BillingFieldRow Icon={IconHistory} label={t`Backups`}>
                 {t`Daily, kept 30 days`}
-              </DetailFieldRow>
-              <DetailFieldRow Icon={IconBell} label={t`Breaches`}>
+              </BillingFieldRow>
+              <BillingFieldRow Icon={IconBell} label={t`Breaches`}>
                 {t`Notified within 72 hours`}
-              </DetailFieldRow>
-              <DetailFieldRow Icon={IconMap} label={t`Hosting`}>
+              </BillingFieldRow>
+              <BillingFieldRow Icon={IconMap} label={t`Hosting`}>
                 {t`AWS, Frankfurt, Germany`}
-              </DetailFieldRow>
+              </BillingFieldRow>
             </StyledSettingsBillingCardFieldListWithDivider>
           </StyledSettingsBillingCardGridBody>
         </StyledSettingsBillingCard>

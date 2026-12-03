@@ -14,13 +14,8 @@ export type LocalOidcIssuer = {
   close: () => Promise<void>;
 };
 
-type Profile = {
+type PendingAuthorization = {
   email: string;
-  givenName: string | null;
-  familyName: string | null;
-};
-
-type PendingAuthorization = Profile & {
   clientId: string;
   nonce: string | null;
 };
@@ -49,7 +44,7 @@ export const startLocalOidcIssuer = async (): Promise<LocalOidcIssuer> => {
     modulusLength: 2048,
   });
   const pendingAuthorizationByCode = new Map<string, PendingAuthorization>();
-  const profileByAccessToken = new Map<string, Profile>();
+  const emailByAccessToken = new Map<string, string>();
 
   let issuerUrl = '';
 
@@ -104,8 +99,6 @@ export const startLocalOidcIssuer = async (): Promise<LocalOidcIssuer> => {
 
         pendingAuthorizationByCode.set(code, {
           email,
-          givenName: url.searchParams.get('given_name'),
-          familyName: url.searchParams.get('family_name'),
           clientId,
           nonce: url.searchParams.get('nonce'),
         });
@@ -134,18 +127,21 @@ export const startLocalOidcIssuer = async (): Promise<LocalOidcIssuer> => {
 
         pendingAuthorizationByCode.delete(code);
 
-        const { email, givenName, familyName, clientId, nonce } =
-          pendingAuthorization;
+        const { email, clientId, nonce } = pendingAuthorization;
         const accessToken = randomUUID();
 
-        profileByAccessToken.set(accessToken, { email, givenName, familyName });
+        emailByAccessToken.set(accessToken, email);
 
         return sendJson(response, 200, {
           access_token: accessToken,
           token_type: 'Bearer',
           expires_in: 300,
           id_token: jwt.sign(
-            { email, ...(isDefined(nonce) ? { nonce } : {}) },
+            {
+              email,
+              email_verified: true,
+              ...(isDefined(nonce) ? { nonce } : {}),
+            },
             privateKey.export({ format: 'pem', type: 'pkcs1' }),
             {
               algorithm: 'RS256',
@@ -163,23 +159,18 @@ export const startLocalOidcIssuer = async (): Promise<LocalOidcIssuer> => {
           /^Bearer /,
           '',
         );
-        const profile = isDefined(accessToken)
-          ? profileByAccessToken.get(accessToken)
+        const email = isDefined(accessToken)
+          ? emailByAccessToken.get(accessToken)
           : undefined;
 
-        if (!isDefined(profile)) {
+        if (!isDefined(email)) {
           return sendJson(response, 401, { error: 'invalid_token' });
         }
 
         return sendJson(response, 200, {
-          sub: profile.email,
-          email: profile.email,
-          ...(isDefined(profile.givenName)
-            ? { given_name: profile.givenName }
-            : {}),
-          ...(isDefined(profile.familyName)
-            ? { family_name: profile.familyName }
-            : {}),
+          sub: email,
+          email,
+          email_verified: true,
         });
       }
       default:

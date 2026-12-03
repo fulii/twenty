@@ -6,13 +6,17 @@ vi.mock('twenty-sdk/logic-function', async (importOriginal) => ({
   enqueueJobs: enqueueJobsMock,
 }));
 
-import { MEETING_SLOT_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
+import {
+  MEETING_HORIZON_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
+  MEETING_SLOT_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
+} from 'src/constants/universal-identifiers';
 import {
   scheduleMeetings,
   scheduleUpcomingPersonMeetings,
 } from 'src/utils/schedule-meetings';
 
 const NOW = '2026-06-12T12:00:00.000Z';
+const NEXT_PERIOD_START = '2026-06-15T00:00:00.000Z';
 const MINUTE_MS = 60 * 1000;
 
 const enqueuedFor = (logicFunctionUniversalIdentifier: string) =>
@@ -81,13 +85,31 @@ describe('scheduleMeetings', () => {
     expect(enqueueJobsMock.mock.calls[0][0].delayMs).toBe(4 * MINUTE_MS);
   });
 
-  it('should leave meetings past the 6 day horizon to the horizon cron', async () => {
+  it('should leave meetings past the 6 day horizon to one horizon job at the next period', async () => {
     await scheduleMeetings([
       '2026-06-18T12:00:01.000Z',
       '2026-09-01T09:00:00.000Z',
     ]);
 
-    expect(enqueueJobsMock).not.toHaveBeenCalled();
+    expect(
+      enqueuedFor(MEETING_SLOT_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER),
+    ).toHaveLength(0);
+    expect(
+      enqueuedFor(MEETING_HORIZON_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER),
+    ).toEqual([
+      {
+        logicFunctionUniversalIdentifier:
+          MEETING_HORIZON_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER,
+        jobs: [
+          {
+            jobId: `meeting-horizon-${Date.parse(NEXT_PERIOD_START)}`,
+            payload: {},
+          },
+        ],
+        delayMs: Date.parse(NEXT_PERIOD_START) - Date.parse(NOW),
+        retryLimit: 3,
+      },
+    ]);
   });
 });
 
@@ -98,7 +120,12 @@ describe('scheduleMeetings time snapshot', () => {
 
     await scheduleMeetings(['2026-06-18T12:00:30.000Z'], snapshot);
 
-    expect(enqueueJobsMock).not.toHaveBeenCalled();
+    expect(
+      enqueuedFor(MEETING_SLOT_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER),
+    ).toHaveLength(0);
+    expect(
+      enqueuedFor(MEETING_HORIZON_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER),
+    ).toHaveLength(1);
   });
 });
 
@@ -160,7 +187,7 @@ describe('scheduleUpcomingPersonMeetings', () => {
     ).toBe('cursor');
   });
 
-  it('should stop paging at the first meeting past the horizon', async () => {
+  it('should stop paging at the first meeting past the horizon and chain the next run', async () => {
     const { client, queryMock } = buildClient(
       ['2026-06-13T09:00:00.000Z', '2026-07-01T09:00:00.000Z'],
       true,
@@ -172,6 +199,8 @@ describe('scheduleUpcomingPersonMeetings', () => {
     expect(
       enqueuedFor(MEETING_SLOT_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER),
     ).toHaveLength(1);
-    expect(enqueueJobsMock).toHaveBeenCalledTimes(1);
+    expect(
+      enqueuedFor(MEETING_HORIZON_REACHED_LOGIC_FUNCTION_UNIVERSAL_IDENTIFIER),
+    ).toHaveLength(1);
   });
 });

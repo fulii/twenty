@@ -433,10 +433,6 @@ export class LocalDriver implements StorageDriver {
     return null;
   }
 
-  async getPresignedUrlHostname(): Promise<string | null> {
-    return null;
-  }
-
   async checkFolderExists(params: { folderPath: string }): Promise<boolean> {
     const folderFullPath = path.resolve(
       this.options.storagePath,

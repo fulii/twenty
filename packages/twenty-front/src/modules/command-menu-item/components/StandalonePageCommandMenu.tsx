@@ -18,7 +18,7 @@ import { permissionFlagMapSelector } from '@/settings/roles/states/permissionFla
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { getWorkspaceFeatureFlagsMap } from '@/workspace/utils/getWorkspaceFeatureFlagsMap';
 import { useMemo } from 'react';
-import { evaluateConditionalEvaluationExpression } from 'twenty-shared/conditional-evaluation';
+import { evaluateConditionalAvailabilityExpression } from 'twenty-shared/conditional-availability';
 import {
   ContextStorePageType,
   type CommandMenuContextApi,
@@ -28,15 +28,7 @@ import {
   EngineComponentKey,
 } from '~/generated-metadata/graphql';
 
-type StandalonePageCommandMenuProps = {
-  pageType?: ContextStorePageType;
-  isEditable?: boolean;
-};
-
-export const StandalonePageCommandMenu = ({
-  pageType = ContextStorePageType.Standalone,
-  isEditable = true,
-}: StandalonePageCommandMenuProps) => {
+export const StandalonePageCommandMenu = () => {
   const isLayoutCustomizationAllowedOnCurrentPage =
     useIsLayoutCustomizationAllowedOnCurrentPage();
   const commandMenuItems = useAtomStateValue(commandMenuItemsSelector);
@@ -56,7 +48,7 @@ export const StandalonePageCommandMenu = ({
     );
 
     return {
-      pageType,
+      pageType: ContextStorePageType.Standalone,
       isInSidePanel: false,
       isDashboardPageLayoutInEditMode: false,
       isLayoutCustomizationModeEnabled,
@@ -78,7 +70,6 @@ export const StandalonePageCommandMenu = ({
       currentView: null,
     };
   }, [
-    pageType,
     currentWorkspace?.featureFlags,
     permissionFlagMap,
     currentUser?.canImpersonate,
@@ -107,7 +98,7 @@ export const StandalonePageCommandMenu = ({
       )
       .filter(doesCommandMenuItemMatchPageLayoutId(currentPageLayoutId))
       .filter((item) =>
-        evaluateConditionalEvaluationExpression(
+        evaluateConditionalAvailabilityExpression(
           item.conditionalAvailabilityExpression,
           commandMenuContextApi,
         ),
@@ -134,7 +125,7 @@ export const StandalonePageCommandMenu = ({
       }}
     >
       <PinnedCommandMenuItemButtons />
-      {isEditable && <CommandMenuItemEditButton />}
+      <CommandMenuItemEditButton />
     </CommandMenuContext.Provider>
   );
 };

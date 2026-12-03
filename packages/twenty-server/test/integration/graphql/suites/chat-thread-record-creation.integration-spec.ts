@@ -69,12 +69,12 @@ describe('Record API chat creation initializes personal inbox state', () => {
     threadAction: DatabaseEventAction;
   }) => {
     const participantCreatedIndex = events.indexOf(
-      `inboxThreadParticipant ${DatabaseEventAction.CREATED}`,
+      `agentChatThreadParticipant ${DatabaseEventAction.CREATED}`,
     );
 
     expect(participantCreatedIndex).toBeGreaterThanOrEqual(0);
     expect(participantCreatedIndex).toBeLessThan(
-      events.lastIndexOf(`inboxThread ${threadAction}`),
+      events.lastIndexOf(`agentChatThread ${threadAction}`),
     );
   };
 
@@ -98,7 +98,7 @@ describe('Record API chat creation initializes personal inbox state', () => {
     const readCreationEvents = observeCreationEvents();
     const response = await makeGraphqlApiRequest(
       createOneOperationFactory({
-        objectMetadataSingularName: 'inboxThread',
+        objectMetadataSingularName: 'agentChatThread',
         gqlFields: 'id',
         data: { title: 'Created through the record API' },
       }),
@@ -106,7 +106,7 @@ describe('Record API chat creation initializes personal inbox state', () => {
 
     expect(response.body.errors).toBeUndefined();
     const threadId = context.registerThread(
-      response.body.data.createInboxThread.id,
+      response.body.data.createAgentChatThread.id,
     );
 
     await expectCreatorInboxState(threadId);
@@ -119,8 +119,8 @@ describe('Record API chat creation initializes personal inbox state', () => {
   it('initializes each conversation returned by createMany', async () => {
     const response = await makeGraphqlApiRequest(
       createManyOperationFactory({
-        objectMetadataSingularName: 'inboxThread',
-        objectMetadataPluralName: 'inboxThreads',
+        objectMetadataSingularName: 'agentChatThread',
+        objectMetadataPluralName: 'agentChatThreads',
         gqlFields: 'id',
         data: [
           { title: 'Created in a batch' },
@@ -132,7 +132,7 @@ describe('Record API chat creation initializes personal inbox state', () => {
     expect(response.body.errors).toBeUndefined();
 
     const createdThreads: { id: string }[] =
-      response.body.data.createInboxThreads;
+      response.body.data.createAgentChatThreads;
     const threadIds = createdThreads.map(({ id }) =>
       context.registerThread(id),
     );

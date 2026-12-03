@@ -77,8 +77,13 @@ export const ComponentPreview: Story = {
     await expect(
       canvas.queryByRole('textbox', { name: 'Arguments' }),
     ).not.toBeInTheDocument();
-    await expect(canvas.getByRole('button', { name: 'Publish' })).toBeEnabled();
-    await expect(canvas.getByRole('button', { name: 'Skip' })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: 'Approve' })).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: 'Reject' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Add feedback' }));
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Feedback' }),
+      'Make it smaller',
+    );
     await expect(
       canvas.getByRole('button', { name: 'Count: 1' }),
     ).toBeVisible();
@@ -100,9 +105,9 @@ export const SupersededPreview: Story = {
       ),
     ).toBeVisible();
     await expect(
-      canvas.getByRole('button', { name: 'Publish' }),
+      canvas.getByRole('button', { name: 'Approve' }),
     ).toBeDisabled();
-    await expect(canvas.getByRole('button', { name: 'Skip' })).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: 'Reject' })).toBeEnabled();
   },
 };
 
@@ -119,9 +124,9 @@ export const UnavailablePreview: Story = {
       'Could not load preview.',
     );
     await expect(
-      canvas.getByRole('button', { name: 'Publish' }),
+      canvas.getByRole('button', { name: 'Approve' }),
     ).toBeDisabled();
-    await expect(canvas.getByRole('button', { name: 'Skip' })).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: 'Reject' })).toBeEnabled();
   },
 };
 
@@ -136,7 +141,7 @@ export const SupersededAfterRefresh: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole('button', { name: 'Count: 0' }, { timeout: 30000 });
     await waitFor(() =>
-      expect(canvas.getByRole('button', { name: 'Publish' })).toBeEnabled(),
+      expect(canvas.getByRole('button', { name: 'Approve' })).toBeEnabled(),
     );
     getWorker().use(
       http.get(`${REST_API_BASE_URL}/ai-front-components/drafts/:draftId`, () =>
@@ -155,7 +160,7 @@ export const SupersededAfterRefresh: Story = {
       ),
     ).toBeVisible();
     await expect(
-      canvas.getByRole('button', { name: 'Publish' }),
+      canvas.getByRole('button', { name: 'Approve' }),
     ).toBeDisabled();
   },
 };
@@ -235,6 +240,11 @@ export const PendingRequests: Story = {
         name: 'Component preview with sample data',
       }),
     ).toHaveLength(1);
+    await userEvent.click(canvas.getByRole('button', { name: 'Add feedback' }));
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Feedback' }),
+      'Keep this feedback',
+    );
     await userEvent.click(canvas.getByRole('button', { name: 'Next request' }));
     await canvas.findByText('Record page widget');
     await expect(requestedDraftIds).toEqual(['current', 'record-page']);
@@ -244,6 +254,9 @@ export const PendingRequests: Story = {
     );
     await waitFor(() =>
       expect(requestedDraftIds).toEqual(['current', 'record-page', 'current']),
+    );
+    await expect(canvas.getByRole('textbox', { name: 'Feedback' })).toHaveValue(
+      'Keep this feedback',
     );
     await canvas.findByRole('button', { name: 'Count: 0' }, { timeout: 30000 });
   },

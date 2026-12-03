@@ -16,7 +16,6 @@ import { WorkflowCronTriggerCronCommand } from 'src/modules/workflow/workflow-tr
 import { WorkflowCronTriggerCronJob } from 'src/modules/workflow/workflow-trigger/automated-trigger/crons/jobs/workflow-cron-trigger-cron.job';
 import { WorkflowRunnerModule } from 'src/modules/workflow/workflow-runner/workflow-runner.module';
 import { WorkflowTriggerDispatchWorkspaceService } from 'src/modules/workflow/workflow-trigger/workspace-services/workflow-trigger-dispatch.workspace-service';
-import { WorkflowAppEventTriggerWorkspaceService } from 'src/modules/workflow/workflow-trigger/automated-trigger/workspace-services/workflow-app-event-trigger.workspace-service';
 import { WorkflowDatabaseEventTriggerListener } from 'src/modules/workflow/workflow-trigger/automated-trigger/listeners/workflow-database-event-trigger.listener';
 
 @Module({
@@ -35,14 +34,10 @@ import { WorkflowDatabaseEventTriggerListener } from 'src/modules/workflow/workf
   ],
   providers: [
     WorkflowTriggerDispatchWorkspaceService,
-    WorkflowAppEventTriggerWorkspaceService,
     WorkflowDatabaseEventTriggerListener,
     WorkflowCronTriggerCronJob,
     WorkflowCronTriggerCronCommand,
   ],
-  exports: [
-    WorkflowCronTriggerCronCommand,
-    WorkflowAppEventTriggerWorkspaceService,
-  ],
+  exports: [WorkflowCronTriggerCronCommand],
 })
 export class AutomatedTriggerModule {}

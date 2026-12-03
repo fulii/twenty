@@ -4,11 +4,9 @@ import { isDefined } from 'twenty-shared/utils';
 export const findFieldMetadataIdByName = async ({
   objectMetadataId,
   fieldName,
-  token,
 }: {
   objectMetadataId: string;
   fieldName: string;
-  token?: string;
 }): Promise<string> => {
   const { fields } = await findManyFieldsMetadata({
     input: {
@@ -20,7 +18,6 @@ export const findFieldMetadataIdByName = async ({
       name
     `,
     expectToFail: false,
-    token,
   });
 
   const fieldMetadataId = fields?.find(

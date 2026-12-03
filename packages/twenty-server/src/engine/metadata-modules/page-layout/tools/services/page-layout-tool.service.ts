@@ -1,11 +1,6 @@
 import { msg } from '@lingui/core/macro';
 import { Injectable } from '@nestjs/common';
-import { WIDGET_TYPE_TO_RELATION_FIELD_NAME } from 'twenty-shared/constants';
-import {
-  PageLayoutType,
-  type PageLayoutWidgetPosition,
-  WidgetType,
-} from 'twenty-shared/types';
+import { type PageLayoutWidgetPosition } from 'twenty-shared/types';
 import {
   isDefined,
   isFrontComponentAvailableInWidgetPicker,
@@ -13,7 +8,6 @@ import {
 
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { canCallerReachApplication } from 'src/engine/core-modules/application/utils/can-caller-reach-application.util';
-import { buildFieldByObjectIdAndNameKey } from 'src/engine/metadata-modules/flat-field-metadata/utils/build-field-by-object-id-and-name-key.util';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { PageLayoutTabService } from 'src/engine/metadata-modules/page-layout-tab/services/page-layout-tab.service';
@@ -48,7 +42,7 @@ export class PageLayoutToolService {
     ]);
   }
 
-  async assertWidgetAvailableOnPageLayoutOrThrow({
+  async assertFrontComponentWidgetAvailableOnPageLayoutOrThrow({
     configuration,
     pageLayoutTabId,
     position,
@@ -62,42 +56,21 @@ export class PageLayoutToolService {
       'workspaceId' | 'callingApplication' | 'workspaceCustomApplicationId'
     >;
   }): Promise<void> {
-    if (!isDefined(configuration)) {
+    if (
+      !isDefined(configuration) ||
+      configuration.configurationType !==
+        WidgetConfigurationType.FRONT_COMPONENT
+    ) {
       return;
     }
 
-    switch (configuration.configurationType) {
-      case WidgetConfigurationType.FRONT_COMPONENT:
-        return this.assertFrontComponentWidgetAvailableOnPageLayoutOrThrow({
-          configuration,
-          pageLayoutTabId,
-          position,
-          context,
-        });
-      case WidgetConfigurationType.TASKS:
-        return this.assertRecordPageHasWidgetRelationFieldOrThrow({
-          widgetType: WidgetType.TASKS,
-          pageLayoutTabId,
-          position,
-          workspaceId: context.workspaceId,
-        });
-      default:
-        return;
-    }
-  }
-
-  private async findActivePageLayoutForTabOrThrow({
-    pageLayoutTabId,
-    position,
-    workspaceId,
-  }: {
-    pageLayoutTabId: string;
-    position?: PageLayoutWidgetPosition;
-    workspaceId: string;
-  }) {
     const tab = await this.pageLayoutTabService.findByIdOrThrow({
       id: pageLayoutTabId,
-      workspaceId,
+      workspaceId: context.workspaceId,
+    });
+    const pageLayout = await this.pageLayoutService.findByIdOrThrow({
+      id: tab.pageLayoutId,
+      workspaceId: context.workspaceId,
     });
 
     if (
@@ -112,79 +85,6 @@ export class PageLayoutToolService {
         },
       );
     }
-
-    return this.pageLayoutService.findByIdOrThrow({
-      id: tab.pageLayoutId,
-      workspaceId,
-    });
-  }
-
-  private async assertRecordPageHasWidgetRelationFieldOrThrow({
-    widgetType,
-    pageLayoutTabId,
-    position,
-    workspaceId,
-  }: {
-    widgetType: WidgetType;
-    pageLayoutTabId: string;
-    position?: PageLayoutWidgetPosition;
-    workspaceId: string;
-  }): Promise<void> {
-    const pageLayout = await this.findActivePageLayoutForTabOrThrow({
-      pageLayoutTabId,
-      position,
-      workspaceId,
-    });
-
-    const relationFieldName = WIDGET_TYPE_TO_RELATION_FIELD_NAME[widgetType];
-
-    const { fieldIdByObjectIdAndName } =
-      await this.computePageLayoutIdentifierMaps({ workspaceId });
-
-    const hasRelationField =
-      pageLayout.type === PageLayoutType.RECORD_PAGE &&
-      isDefined(pageLayout.objectMetadataId) &&
-      isDefined(relationFieldName) &&
-      fieldIdByObjectIdAndName.has(
-        buildFieldByObjectIdAndNameKey(
-          pageLayout.objectMetadataId,
-          relationFieldName,
-        ),
-      );
-
-    if (!hasRelationField) {
-      throw new PageLayoutWidgetException(
-        `${widgetType} widgets only go on record pages of objects with a ${relationFieldName} relation`,
-        PageLayoutWidgetExceptionCode.INVALID_PAGE_LAYOUT_WIDGET_DATA,
-        {
-          userFriendlyMessage: msg`This widget can only be added to record pages of objects it applies to.`,
-        },
-      );
-    }
-  }
-
-  private async assertFrontComponentWidgetAvailableOnPageLayoutOrThrow({
-    configuration,
-    pageLayoutTabId,
-    position,
-    context,
-  }: {
-    configuration: Extract<
-      WidgetConfigurationInput,
-      { configurationType: WidgetConfigurationType.FRONT_COMPONENT }
-    >;
-    pageLayoutTabId: string;
-    position?: PageLayoutWidgetPosition;
-    context: Pick<
-      PageLayoutToolContext,
-      'workspaceId' | 'callingApplication' | 'workspaceCustomApplicationId'
-    >;
-  }): Promise<void> {
-    const pageLayout = await this.findActivePageLayoutForTabOrThrow({
-      pageLayoutTabId,
-      position,
-      workspaceId: context.workspaceId,
-    });
 
     const { flatFrontComponentMaps } =
       await this.flatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(

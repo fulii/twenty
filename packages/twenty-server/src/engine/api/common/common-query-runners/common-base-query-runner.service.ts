@@ -15,7 +15,7 @@ import { OrderByArgProcessorService } from 'src/engine/api/common/common-args-pr
 import { OrderByWithGroupByArgProcessorService } from 'src/engine/api/common/common-args-processors/order-by-with-group-by-arg-processor/order-by-with-group-by-arg-processor.service';
 import { QueryRunnerArgsFactory } from 'src/engine/api/common/common-args-processors/query-runner-args.factory';
 import { ProcessNestedRelationsHelper } from 'src/engine/api/common/common-nested-relations-processor/process-nested-relations.helper';
-import { CommonRecordReadCustomPermissionsService } from 'src/engine/api/common/common-record-read-custom-permissions/common-record-read-custom-permissions.service';
+import { CommonRecordVisibilityService } from 'src/engine/api/common/common-record-visibility/common-record-visibility.service';
 import {
   CommonQueryRunnerException,
   CommonQueryRunnerExceptionCode,
@@ -75,6 +75,7 @@ import { type MutationKind } from 'src/engine/twenty-orm/sql/utils/build-mutatio
 import { getWorkspaceContext } from 'src/engine/twenty-orm/storage/orm-workspace-context.storage';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+import { addTimelineActivityObjectColumnsToSelect } from 'src/modules/timeline/utils/add-timeline-activity-object-columns-to-select.util';
 import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
 import { RecordFieldPermissionsReadService } from 'src/engine/permissions/record-field-permissions-read.service';
 
@@ -108,7 +109,7 @@ export abstract class CommonBaseQueryRunnerService<
   @Inject()
   protected readonly commonResultGettersService: CommonResultGettersService;
   @Inject()
-  protected readonly commonRecordReadCustomPermissionsService: CommonRecordReadCustomPermissionsService;
+  protected readonly commonRecordVisibilityService: CommonRecordVisibilityService;
   @Inject()
   protected readonly usageLimitSpeedService: UsageLimitSpeedService;
   @Inject()
@@ -278,10 +279,23 @@ export abstract class CommonBaseQueryRunnerService<
         queryRunnerContext,
       );
 
-    const { result, relationAggregatedValues } = await this.run(processedArgs, {
-      ...extendedQueryRunnerContext,
-      commonQueryParser,
-    });
+    const { result, relationAggregatedValues } = await this.run(
+      {
+        ...processedArgs,
+        selectedFieldsResult: addTimelineActivityObjectColumnsToSelect({
+          selection: processedArgs.selectedFieldsResult,
+          flatObjectMetadata: queryRunnerContext.flatObjectMetadata,
+          recordReadRestrictions:
+            extendedQueryRunnerContext.recordReadRestrictions,
+          flatObjectMetadataMaps: queryRunnerContext.flatObjectMetadataMaps,
+          flatFieldMetadataMaps: queryRunnerContext.flatFieldMetadataMaps,
+        }),
+      },
+      {
+        ...extendedQueryRunnerContext,
+        commonQueryParser,
+      },
+    );
 
     const enrichedResult = await this.enrichResultsWithGettersAndHooks({
       results: result,
@@ -328,7 +342,7 @@ export abstract class CommonBaseQueryRunnerService<
       selection,
     });
 
-    await this.commonRecordReadCustomPermissionsService.applyToRecords({
+    await this.commonRecordVisibilityService.applyVisibilityRestrictions({
       records: this.getResultRecords(resultWithGetters),
       flatObjectMetadata,
       selection,

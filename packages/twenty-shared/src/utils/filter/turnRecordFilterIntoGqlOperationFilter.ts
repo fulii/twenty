@@ -55,7 +55,6 @@ import {
 } from '@/utils';
 import { convertCurrencyAmountToCurrencyMicros } from '@/utils/currency/convertCurrencyAmountToCurrencyMicros';
 import { arrayOfStringsOrVariablesSchema } from '@/utils/filter/utils/validation-schemas/arrayOfStringsOrVariablesSchema';
-import { parseDateRangeFilterValueOrThrow } from '@/utils/filter/dates/utils/parseDateRangeFilterValueOrThrow';
 import {
   actorSourceFilterValueSchema,
   booleanFilterValueSchema,
@@ -419,25 +418,6 @@ const buildDirectFieldGqlOperationFilter = ({
         };
       }
 
-      if (recordFilter.operand === RecordFilterOperand.IS_BETWEEN) {
-        const dateRange = parseDateRangeFilterValueOrThrow(recordFilter.value);
-
-        return {
-          and: [
-            {
-              [fieldMetadataItem.name]: {
-                gte: dateRange.start.toString(),
-              } as DateFilter,
-            },
-            {
-              [fieldMetadataItem.name]: {
-                lt: dateRange.end.add({ days: 1 }).toString(),
-              } as DateFilter,
-            },
-          ],
-        };
-      }
-
       const operandIsTakingNowAsReference =
         recordFilter.operand === RecordFilterOperand.IS_TODAY ||
         recordFilter.operand === RecordFilterOperand.IS_IN_PAST ||
@@ -548,34 +528,6 @@ const buildDirectFieldGqlOperationFilter = ({
             {
               [fieldMetadataItem.name]: {
                 lt: end.toInstant().toString(),
-              } as DateTimeFilter,
-            },
-          ],
-        };
-      }
-
-      if (recordFilter.operand === RecordFilterOperand.IS_BETWEEN) {
-        const dateRange = parseDateRangeFilterValueOrThrow(recordFilter.value);
-
-        const timeZone = filterValueDependencies.timeZone ?? 'UTC';
-
-        return {
-          and: [
-            {
-              [fieldMetadataItem.name]: {
-                gte: dateRange.start
-                  .toZonedDateTime(timeZone)
-                  .toInstant()
-                  .toString(),
-              } as DateTimeFilter,
-            },
-            {
-              [fieldMetadataItem.name]: {
-                lt: dateRange.end
-                  .add({ days: 1 })
-                  .toZonedDateTime(timeZone)
-                  .toInstant()
-                  .toString(),
               } as DateTimeFilter,
             },
           ],

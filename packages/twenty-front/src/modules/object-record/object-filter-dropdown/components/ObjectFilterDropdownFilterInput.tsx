@@ -1,4 +1,3 @@
-import { ObjectFilterDropdownDateRangeInput } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownDateRangeInput';
 import { ObjectFilterDropdownDateInput } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownDateInput';
 import { ObjectFilterDropdownNumberInput } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownNumberInput';
 import { ObjectFilterDropdownOptionSelect } from '@/object-record/object-filter-dropdown/components/ObjectFilterDropdownOptionSelect';
@@ -47,7 +46,6 @@ export const ObjectFilterDropdownFilterInput = ({
       ViewFilterOperand.GREATER_THAN_OR_EQUAL,
       ViewFilterOperand.IS_BEFORE,
       ViewFilterOperand.IS_AFTER,
-      ViewFilterOperand.IS_BETWEEN,
       ViewFilterOperand.CONTAINS,
       ViewFilterOperand.DOES_NOT_CONTAIN,
       ViewFilterOperand.IS_RELATIVE,
@@ -63,22 +61,10 @@ export const ObjectFilterDropdownFilterInput = ({
 
   const isOnlyOperand = !isOperandWithFilterValue;
 
-  const isDateRangeFilter =
-    (filterType === 'DATE' || filterType === 'DATE_TIME') &&
-    selectedOperandInDropdown === ViewFilterOperand.IS_BETWEEN;
-
   if (isOnlyOperand) {
     return (
       <>
         <ObjectFilterDropdownInnerSelectOperandDropdown />
-      </>
-    );
-  } else if (isDateRangeFilter) {
-    return (
-      <>
-        <ObjectFilterDropdownInnerSelectOperandDropdown />
-        <DropdownMenuSeparator />
-        <ObjectFilterDropdownDateRangeInput />
       </>
     );
   } else if (filterType === 'DATE') {

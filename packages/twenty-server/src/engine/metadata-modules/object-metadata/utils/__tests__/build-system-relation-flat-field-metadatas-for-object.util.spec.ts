@@ -103,7 +103,7 @@ describe('buildSystemRelationFlatFieldMetadatasForObject', () => {
     const [chatBundle] = bundles;
 
     expect(chatBundle.forwardFlatFieldMetadata).toMatchObject({
-      name: 'inboxThreadTargets',
+      name: 'agentChatThreadTargets',
       type: FieldMetadataType.RELATION,
       icon: 'IconMessage',
       objectMetadataUniversalIdentifier:

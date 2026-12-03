@@ -33,8 +33,8 @@ jest.mock('@/object-metadata/hooks/useApolloCoreClient', () => ({
 
 const chatObjectMetadataItemAtom = atom<unknown>({
   id: 'chat-object',
-  nameSingular: 'inboxThread',
-  namePlural: 'inboxThreads',
+  nameSingular: 'agentChatThread',
+  namePlural: 'agentChatThreads',
   fields: [{ name: 'title' }, { name: 'lastActivityAt' }],
   readableFields: [{ name: 'title' }],
 });
@@ -75,7 +75,7 @@ const buildPage = (
   { hasNextPage = false, endCursor = 'end' } = {},
 ) => ({
   data: {
-    inboxThreads: {
+    agentChatThreads: {
       edges: threads.map((thread) => ({ node: thread, cursor: thread.id })),
       pageInfo: {
         hasNextPage,

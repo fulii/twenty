@@ -15,12 +15,11 @@ Il Single Sign-On (SSO) consente ai membri del tuo team di accedere a Twenty uti
 
 ## Provider supportati
 
-Venti supporta SSO con qualsiasi provider di identità che parla:
+Twenty supporta l'SSO con:
 
 * **SAML 2.0**: Funziona con la maggior parte dei provider di identità aziendali
-* **OIDC** (OpenID Connect)
-
-L'accesso con gli account Google o Microsoft è configurato separatamente, sotto **Autenticazione** in **Impostazioni → Generale → Sicurezza**.
+* **Google Workspace**: Per le organizzazioni che usano Google
+* **Microsoft Entra ID** (ex Azure AD): Per ambienti Microsoft
 
 ## Configurazione dell'SSO
 
@@ -28,44 +27,47 @@ L'accesso con gli account Google o Microsoft è configurato separatamente, sotto
 
 * Piano Organization (spazi di lavoro cloud e self-hosted)
 * Accesso amministratore al tuo provider di identità
-* Il permesso **Sicurezza** nel tuo spazio di lavoro Twenty
+* Accesso amministratore al tuo spazio di lavoro Twenty
 
 ### Passaggi di configurazione
 
 #### 1. Accedi alle impostazioni dell'SSO
 
-1. Vai su **Impostazioni → Generale** e apri la scheda **Sicurezza**
-2. Trova la sezione **SSO**
-3. Clicca Su **Aggiungi Fornitore Di Identità Sso**
+1. Vai a **Impostazioni → Sicurezza**
+2. Trova la sezione **Configurazione SSO**
+3. Fai clic su **Configura SSO**
 
-#### 2. Nominare la connessione e scegliere un tipo
+#### 2. Scegli il tuo provider
 
-Inserisci un **Nome** per la connessione, poi scegli **OIDC** o **SAML** sotto **Tipo**.
+Seleziona il tuo provider di identità dall'elenco oppure scegli "Custom SAML" per altri provider.
 
 #### 3. Configura il tuo provider di identità
 
-Copia i valori Venti mostra nel tuo provider di identità:
+Dovrai configurare il tuo provider di identità con:
 
-* **SAML**: **ACS URL** e **Entity ID** sotto **Service Provider Details**, oppure fai clic su **Download file** per ottenere i metadati del provider di servizi
-* **OIDC**: **URL autorizzato** e **URI di reindirizzamento** sotto **Impostazioni client**
+* **Entity ID**: Fornito da Twenty
+* **ACS URL**: L'URL di callback per l'autenticazione
+* **Certificate**: Per una comunicazione sicura
 
 #### 4. Inserisci i dettagli del provider in Twenty
 
-* **SAML**: sotto **Identity Provider Metadata XML**, fai clic su **Carica file** e seleziona i metadati XML esportati dal tuo provider
-* **OIDC**: inserisci il **Client ID**, **Client Secret** e **Issuer URI** dal tuo provider
+* **SSO URL**: URL di accesso fornito dal tuo provider
+* **Entity ID**: L'identificatore del tuo provider
+* **Certificate**: Certificato X.509 del tuo provider
 
-#### 5. Salva e attiva
+#### 5. Test e abilitazione
 
-1. Fai clic su **Salva**
-2. La connessione appare nell'elenco **SSO**. Usa il suo menu per **Disattivare**, **Attivare** o **Elimina**
+1. Fai clic su **Test Configuration** per verificare la configurazione
+2. Abilita l'SSO quando il test ha esito positivo
+3. Configura le preferenze di provisioning degli utenti
 
 ## Provisioning degli utenti
 
 ### Provisioning Just-in-Time (JIT)
 
-* Gli utenti vengono creati automaticamente al primo accesso, se sono stati invitati o il loro dominio di posta elettronica è un [dominio di accesso approvato](/it/user-guide/settings/capabilities/domains-settings#approved-domains)
-* Agli utenti viene assegnato automaticamente il ruolo predefinito, a meno che il loro invito non abbia impostato un altro ruolo
-* Non è necessario creare manualmente l'utente per i domini approvati
+* Gli utenti vengono creati automaticamente al primo accesso
+* Agli utenti viene assegnato un ruolo predefinito automaticamente
+* Non è necessaria la creazione manuale degli utenti
 
 ### Provisioning manuale
 
@@ -101,6 +103,7 @@ Per rimuovere l'accesso per gli utenti SSO:
 ### Gestione utenti
 
 * **Nomenclatura chiara**: Usa una nomenclatura coerente con la tua directory
+* **Mappatura dei gruppi**: Mappa i gruppi IdP ai ruoli di Twenty (se disponibile)
 * **Processo di offboarding**: Includi Twenty nel tuo flusso di lavoro di deprovisioning
 
 ## Risoluzione dei problemi
@@ -109,7 +112,7 @@ Per rimuovere l'accesso per gli utenti SSO:
 
 * **Errori del certificato**: Assicurati che il certificato non sia scaduto
 * **URL non corrisponde**: Verificare che l'URL ACS corrisponda esattamente
-* **Utente non trovato**: Verifica che l'utente sia stato invitato o che il suo dominio di posta elettronica sia un dominio di accesso approvato
+* **Utente non trovato**: Controlla le impostazioni del provisioning JIT
 
 ### Ottenere aiuto
 

@@ -3,12 +3,13 @@ import { DropdownContent } from '@/ui/layout/dropdown/components/DropdownContent
 import { DropdownRoot } from '@/ui/layout/dropdown/components/DropdownRoot';
 import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
 import { useLingui } from '@lingui/react/macro';
-import { useId } from 'react';
 import { isNonEmptyArray } from 'twenty-shared/utils';
 import { LightIconButton } from 'twenty-ui/components/input';
 import { Dropdown } from 'twenty-ui/components/navigation';
 import { IconPlus } from 'twenty-ui/icon';
 import { Avatar } from 'twenty-ui/primitives/data-display';
+
+const DIRECT_MESSAGE_MEMBER_PICKER_DROPDOWN_ID = 'direct-message-member-picker';
 
 type InboxDirectMessageMemberPickerProps = {
   humanMembers: readonly InboxDirectMessageMember[];
@@ -28,7 +29,6 @@ export const InboxDirectMessageMemberPicker = ({
   onSelect,
 }: InboxDirectMessageMemberPickerProps) => {
   const { t } = useLingui();
-  const instanceId = useId();
   const otherHumanMembers = humanMembers.filter(
     ({ workspaceMemberId }) => workspaceMemberId !== currentWorkspaceMemberId,
   );
@@ -43,7 +43,7 @@ export const InboxDirectMessageMemberPicker = ({
   return (
     <DropdownRoot
       type="picker"
-      dropdownId={`direct-message-member-picker-${instanceId}`}
+      dropdownId={DIRECT_MESSAGE_MEMBER_PICKER_DROPDOWN_ID}
       onOpenChange={handleOpenChange}
     >
       <Dropdown.Trigger

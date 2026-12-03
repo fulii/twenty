@@ -148,7 +148,7 @@ export const useImapSmtpCaldavConnectionForm = ({
 
   const isValid = useMemo(() => {
     return (
-      isNonEmptyString(watchedValues.handle?.trim()) &&
+      Boolean(watchedValues.handle?.trim()) &&
       getConfiguredProtocols().length > 0
     );
   }, [getConfiguredProtocols, watchedValues.handle]);

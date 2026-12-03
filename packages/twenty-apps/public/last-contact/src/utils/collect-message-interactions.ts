@@ -1,5 +1,4 @@
 import { type CoreApiClient } from 'twenty-client-sdk/core';
-import { isDefined } from 'twenty-sdk/utils';
 
 import { chunk } from 'src/utils/chunk';
 import { executeWithRetry } from 'src/utils/execute-with-retry';
@@ -7,46 +6,19 @@ import {
   pickContactTeamMemberId,
   type Participant,
 } from 'src/utils/pick-contact-team-member';
-import {
-  type InteractionDirection,
-  type MessageInteractionKind,
-} from 'src/utils/update-person-last-contact';
+import { type InteractionDirection } from 'src/utils/update-person-last-contact';
 
 const PAGE_SIZE = 200;
 
-// Messages ingested by an app channel (LinkedIn, WhatsApp...) get this headerMessageId prefix server-side
-const APP_MESSAGE_HEADER_MESSAGE_ID_PREFIX = 'app:';
-
 export type MessageInteraction = {
-  kind: MessageInteractionKind;
   receivedAt: string;
   workspaceMemberId: string | null;
   direction: InteractionDirection;
 };
 
-export type MessageNode = {
-  receivedAt?: string | null;
-  isDraft?: boolean | null;
-  headerMessageId?: string | null;
-  messageChannelMessageAssociations?: {
-    edges: {
-      node: { direction?: string | null; accountOwnerId?: string | null };
-    }[];
-  } | null;
-};
-
-export type MessageParticipantNode = Participant & {
+type MessageParticipantNode = Participant & {
   messageId?: string | null;
-  message?: MessageNode | null;
-};
-
-export const MESSAGE_SELECTION = {
-  receivedAt: true,
-  isDraft: true,
-  headerMessageId: true,
-  messageChannelMessageAssociations: {
-    edges: { node: { direction: true, accountOwnerId: true } },
-  },
+  message?: { receivedAt: string | null; isDraft?: boolean | null } | null;
 };
 
 const collectSenderAndTeamMemberParticipants = async (
@@ -82,7 +54,7 @@ const collectSenderAndTeamMemberParticipants = async (
                 messageId: true,
                 role: true,
                 workspaceMemberId: true,
-                message: MESSAGE_SELECTION,
+                message: { receivedAt: true, isDraft: true },
               },
             },
             pageInfo: { hasNextPage: true, endCursor: true },
@@ -115,78 +87,32 @@ const collectSenderAndTeamMemberParticipants = async (
   return participantsByMessageId;
 };
 
-const collectMessagesById = async (
+const collectReceivedAtByMessageId = async (
   client: CoreApiClient,
   messageIds: string[],
-): Promise<Map<string, MessageNode>> => {
-  const messageById = new Map<string, MessageNode>();
+): Promise<Map<string, string>> => {
+  const receivedAtByMessageId = new Map<string, string>();
 
   for (const ids of chunk(messageIds, PAGE_SIZE)) {
     const { messages } = await executeWithRetry(() =>
       client.query({
         messages: {
           __args: { filter: { id: { in: ids } }, first: PAGE_SIZE },
-          edges: { node: { id: true, ...MESSAGE_SELECTION } },
+          edges: { node: { id: true, receivedAt: true, isDraft: true } },
         },
       }),
     );
 
     for (const edge of messages?.edges ?? []) {
-      const { id, ...message } = edge.node as MessageNode & {
-        id?: string | null;
-      };
+      const { id, receivedAt, isDraft } = edge.node;
 
-      if (id) {
-        messageById.set(id, message);
+      if (id && receivedAt && !isDraft) {
+        receivedAtByMessageId.set(id, receivedAt);
       }
     }
   }
 
-  return messageById;
-};
-
-// Without a team member sender, the channel association gives direction and owner
-export const buildMessageInteraction = ({
-  message,
-  participants,
-}: {
-  message: MessageNode | null | undefined;
-  participants: MessageParticipantNode[];
-}): MessageInteraction | undefined => {
-  const receivedAt = message?.receivedAt;
-
-  if (!isDefined(receivedAt) || message?.isDraft) {
-    return undefined;
-  }
-
-  const associations = (
-    message?.messageChannelMessageAssociations?.edges ?? []
-  ).map((edge) => edge.node);
-  const outgoingAssociation = associations.find(
-    (association) => association.direction === 'OUTGOING',
-  );
-  const fromParticipant = participants.find(
-    (participant) => participant.role === 'FROM',
-  );
-  const isOutbound =
-    isDefined(fromParticipant?.workspaceMemberId) ||
-    isDefined(outgoingAssociation);
-
-  return {
-    kind: message?.headerMessageId?.startsWith(
-      APP_MESSAGE_HEADER_MESSAGE_ID_PREFIX,
-    )
-      ? 'message'
-      : 'email',
-    receivedAt,
-    workspaceMemberId:
-      fromParticipant?.workspaceMemberId ??
-      outgoingAssociation?.accountOwnerId ??
-      pickContactTeamMemberId(participants, { role: 'FROM' }) ??
-      associations[0]?.accountOwnerId ??
-      null,
-    direction: isOutbound ? 'outbound' : 'inbound',
-  };
+  return receivedAtByMessageId;
 };
 
 export const collectMessageInteractions = async (
@@ -200,14 +126,24 @@ export const collectMessageInteractions = async (
   const interactionByMessageId = new Map<string, MessageInteraction>();
 
   for (const [messageId, participants] of participantsByMessageId) {
-    const interaction = buildMessageInteraction({
-      message: participants[0]?.message,
-      participants,
-    });
+    const message = participants[0]?.message;
+    const receivedAt = message?.receivedAt ?? null;
 
-    if (isDefined(interaction)) {
-      interactionByMessageId.set(messageId, interaction);
+    if (!receivedAt || message?.isDraft) {
+      continue;
     }
+
+    const fromParticipant = participants.find(
+      (participant) => participant.role === 'FROM',
+    );
+
+    interactionByMessageId.set(messageId, {
+      receivedAt,
+      workspaceMemberId: pickContactTeamMemberId(participants, {
+        role: 'FROM',
+      }),
+      direction: fromParticipant?.workspaceMemberId ? 'outbound' : 'inbound',
+    });
   }
 
   const messageIdsWithoutSenderOrTeamMember = messageIds.filter(
@@ -218,17 +154,17 @@ export const collectMessageInteractions = async (
     return interactionByMessageId;
   }
 
-  const messageById = await collectMessagesById(
+  const receivedAtByMessageId = await collectReceivedAtByMessageId(
     client,
     messageIdsWithoutSenderOrTeamMember,
   );
 
-  for (const [messageId, message] of messageById) {
-    const interaction = buildMessageInteraction({ message, participants: [] });
-
-    if (isDefined(interaction)) {
-      interactionByMessageId.set(messageId, interaction);
-    }
+  for (const [messageId, receivedAt] of receivedAtByMessageId) {
+    interactionByMessageId.set(messageId, {
+      receivedAt,
+      workspaceMemberId: null,
+      direction: 'inbound',
+    });
   }
 
   return interactionByMessageId;

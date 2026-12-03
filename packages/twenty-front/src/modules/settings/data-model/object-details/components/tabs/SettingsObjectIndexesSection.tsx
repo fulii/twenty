@@ -120,7 +120,7 @@ export const SettingsObjectIndexesSection = ({
 
             return fieldMetadataItem.label;
           })
-          .filter(isNonEmptyString)
+          .filter((label): label is string => Boolean(label))
           .join(', ') ?? '',
     }));
   }, [

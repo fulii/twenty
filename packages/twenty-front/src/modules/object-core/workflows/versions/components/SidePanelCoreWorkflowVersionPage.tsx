@@ -3,12 +3,10 @@ import { isDefined } from 'twenty-shared/utils';
 import { themeCssVariables } from 'twenty-ui/theme';
 
 import { CoreWorkflowVersionCard } from '@/object-core/workflows/versions/components/CoreWorkflowVersionCard';
-import { CoreWorkflowVersionLifecycleButton } from '@/object-core/workflows/versions/components/CoreWorkflowVersionLifecycleButton';
 import { CoreWorkflowVersionRestoreButton } from '@/object-core/workflows/versions/components/CoreWorkflowVersionRestoreButton';
 import { useCoreWorkflowVersion } from '@/object-core/workflows/versions/hooks/useCoreWorkflowVersion';
 import { PAGE_LAYOUT_RECORD_IDENTIFIER_BAR_HEIGHT } from '@/page-layout/constants/PageLayoutRecordIdentifierBarHeight';
 import { useSidePanelWorkflowVersionIdOrThrow } from '@/side-panel/pages/workflow/step/view/hooks/useSidePanelWorkflowVersionIdOrThrow';
-import { CoreWorkflowVersionStatus } from '~/generated/graphql';
 
 const StyledContainer = styled.div`
   display: flex;
@@ -41,21 +39,15 @@ export const SidePanelCoreWorkflowVersionPage = () => {
 
   return (
     <StyledContainer>
-      {isDefined(coreWorkflowVersion.coreWorkflowId) &&
-        coreWorkflowVersion.status !== CoreWorkflowVersionStatus.DRAFT && (
-          <StyledActions>
-            <StyledSpacer />
-            <CoreWorkflowVersionLifecycleButton
-              workflowId={coreWorkflowVersion.coreWorkflowId}
-              coreWorkflowVersionId={coreWorkflowVersionId}
-              status={coreWorkflowVersion.status}
-            />
-            <CoreWorkflowVersionRestoreButton
-              workflowId={coreWorkflowVersion.coreWorkflowId}
-              coreWorkflowVersionId={coreWorkflowVersionId}
-            />
-          </StyledActions>
+      <StyledActions>
+        <StyledSpacer />
+        {isDefined(coreWorkflowVersion.coreWorkflowId) && (
+          <CoreWorkflowVersionRestoreButton
+            workflowId={coreWorkflowVersion.coreWorkflowId}
+            coreWorkflowVersionId={coreWorkflowVersionId}
+          />
         )}
+      </StyledActions>
       <CoreWorkflowVersionCard coreWorkflowVersionId={coreWorkflowVersionId} />
     </StyledContainer>
   );

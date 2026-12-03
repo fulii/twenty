@@ -13,7 +13,7 @@ const buildLogicFunction = ({
 }): LogicFunction => ({
   id,
   name: `${id}-name`,
-  runtime: 'nodejs26.x',
+  runtime: 'nodejs22.x',
   timeoutSeconds: 300,
   executionMode: LogicFunctionExecutionMode.PREBUILT,
   sourceHandlerPath: 'index.ts',

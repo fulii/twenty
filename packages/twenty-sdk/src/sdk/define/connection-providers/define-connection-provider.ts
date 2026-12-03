@@ -18,17 +18,16 @@ const SUPPORTED_TYPES = [
   'api-key',
 ] as const;
 
-type ConnectionProviderLogicFunctionReferenceKey = Extract<
+type ConnectionProviderLogicFunctionKey = Extract<
   keyof ConnectionProviderManifest,
-  `${string}LogicFunctionUniversalIdentifier`
+  `${string}LogicFunction`
 >;
 
-const LOGIC_FUNCTION_REFERENCE_KEYS = [
-  'identifyAccountLogicFunctionUniversalIdentifier',
-  'onConnectLogicFunctionUniversalIdentifier',
-  'onDisconnectLogicFunctionUniversalIdentifier',
-  'checkConnectionLogicFunctionUniversalIdentifier',
-] as const satisfies readonly ConnectionProviderLogicFunctionReferenceKey[];
+const LOGIC_FUNCTION_KEYS = [
+  'identifyAccountLogicFunction',
+  'onConnectLogicFunction',
+  'onDisconnectLogicFunction',
+] as const satisfies readonly ConnectionProviderLogicFunctionKey[];
 
 const CUSTOM_LOGIC_FUNCTION_KEYS = [
   'authorizeLogicFunction',
@@ -100,11 +99,12 @@ export const defineConnectionProvider: DefineEntity<
     errors.push('Connection provider must have a displayName');
   }
 
-  for (const logicFunctionReferenceKey of LOGIC_FUNCTION_REFERENCE_KEYS) {
-    const universalIdentifier = normalizedConfig[logicFunctionReferenceKey];
+  for (const logicFunctionKey of LOGIC_FUNCTION_KEYS) {
+    const universalIdentifier =
+      normalizedConfig[`${logicFunctionKey}UniversalIdentifier`];
     const referenceError = isDefined(universalIdentifier)
       ? getInvalidLogicFunctionReferenceError({
-          path: logicFunctionReferenceKey.replace(/UniversalIdentifier$/, ''),
+          path: logicFunctionKey,
           universalIdentifier,
         })
       : null;

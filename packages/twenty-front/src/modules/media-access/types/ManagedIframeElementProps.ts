@@ -19,5 +19,4 @@ export type ManagedIframeElementProps = Pick<
 > & {
   renderIframe?: FrontComponentIframeHostProps['renderIframe'];
   iframeElement?: Element | null;
-  enableButtonClassName?: string;
 };

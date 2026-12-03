@@ -8,13 +8,13 @@ import { ApplicationService } from 'src/engine/core-modules/application/applicat
 import { FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
-import { AgentChatChannelMetadataService } from 'src/engine/metadata-modules/agent-chat-channel/services/agent-chat-channel-metadata.service';
 import { RoleEntity } from 'src/engine/metadata-modules/role/role.entity';
-import { WorkspaceActivationRoleService } from 'src/engine/metadata-modules/role/services/workspace-activation-role.service';
+import { RoleService } from 'src/engine/metadata-modules/role/role.service';
 import { RoleAssignmentWriteService } from 'src/engine/permissions/role-assignment/role-assignment-write.service';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
 import { WorkspaceSchemaService } from 'src/engine/workspace-datasource/workspace-schema.service';
+import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
 import { TwentyStandardApplicationService } from 'src/engine/workspace-manager/twenty-standard-application/services/twenty-standard-application.service';
 
 @Injectable()
@@ -25,7 +25,7 @@ export class WorkspaceManagerService {
     private readonly workspaceSchemaService: WorkspaceSchemaService,
     @InjectRepository(UserWorkspaceEntity)
     private readonly userWorkspaceRepository: Repository<UserWorkspaceEntity>,
-    private readonly workspaceActivationRoleService: WorkspaceActivationRoleService,
+    private readonly roleService: RoleService,
     private readonly roleAssignmentWriteService: RoleAssignmentWriteService,
     private readonly twentyStandardApplicationService: TwentyStandardApplicationService,
     @InjectRepository(WorkspaceEntity)
@@ -33,7 +33,6 @@ export class WorkspaceManagerService {
     @InjectWorkspaceScopedRepository(RoleEntity)
     private readonly roleRepository: WorkspaceScopedRepository<RoleEntity>,
     private readonly applicationService: ApplicationService,
-    private readonly agentChatChannelMetadataService: AgentChatChannelMetadataService,
   ) {}
 
   public async init({
@@ -67,12 +66,7 @@ export class WorkspaceManagerService {
     await this.twentyStandardApplicationService.synchronizeTwentyStandardApplicationOrThrow(
       {
         workspaceId,
-        shouldDeferActions: true,
       },
-    );
-
-    await this.agentChatChannelMetadataService.ensureChannelViewsExist(
-      workspaceId,
     );
 
     const dataSourceMetadataCreationEnd = performance.now();
@@ -88,12 +82,10 @@ export class WorkspaceManagerService {
         },
       );
 
-    await this.workspaceActivationRoleService.findOrCreateCustomApplicationGrantedRoleOrThrow(
-      {
-        workspaceId,
-        workspaceCustomFlatApplication,
-      },
-    );
+    await this.roleService.createWorkspaceCustomApplicationRole({
+      workspaceId,
+      workspaceCustomFlatApplication,
+    });
 
     await this.setupDefaultRoles({
       workspaceId,
@@ -111,21 +103,23 @@ export class WorkspaceManagerService {
     userId: string;
     workspaceCustomFlatApplication: FlatApplication;
   }): Promise<void> {
-    const adminRoleId =
-      await this.workspaceActivationRoleService.findOrCreateAdminRoleOrThrow({
-        workspaceId,
-        workspaceCustomFlatApplication,
+    const adminRole = await this.roleRepository.findOne(workspaceId, {
+      where: {
+        universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+      },
+    });
+
+    if (adminRole) {
+      const userWorkspace = await this.userWorkspaceRepository.findOneOrFail({
+        where: { workspaceId, userId },
       });
 
-    const userWorkspace = await this.userWorkspaceRepository.findOneOrFail({
-      where: { workspaceId, userId },
-    });
-
-    await this.roleAssignmentWriteService.assignRoleToUserWorkspaces({
-      workspaceId,
-      userWorkspaceIds: [userWorkspace.id],
-      roleId: adminRoleId,
-    });
+      await this.roleAssignmentWriteService.assignRoleToUserWorkspaces({
+        workspaceId,
+        userWorkspaceIds: [userWorkspace.id],
+        roleId: adminRole.id,
+      });
+    }
 
     const existingMemberRole = await this.roleRepository.findOne(workspaceId, {
       where: { universalIdentifier: MEMBER_ROLE_UNIVERSAL_IDENTIFIER },
@@ -133,9 +127,9 @@ export class WorkspaceManagerService {
 
     const memberRole =
       existingMemberRole ??
-      (await this.workspaceActivationRoleService.createMemberRoleOrThrow({
+      (await this.roleService.createMemberRole({
         workspaceId,
-        workspaceCustomFlatApplication,
+        ownerFlatApplication: workspaceCustomFlatApplication,
       }));
 
     await this.workspaceRepository.update(workspaceId, {

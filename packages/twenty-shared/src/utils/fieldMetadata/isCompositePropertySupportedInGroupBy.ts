@@ -4,8 +4,6 @@ export const isCompositePropertySupportedInGroupBy = (
   property: CompositeProperty,
 ): boolean => {
   return (
-    property.hidden !== true &&
-    property.type !== FieldMetadataType.RAW_JSON &&
-    property.type !== FieldMetadataType.FILES
+    property.hidden !== true && property.type !== FieldMetadataType.RAW_JSON
   );
 };

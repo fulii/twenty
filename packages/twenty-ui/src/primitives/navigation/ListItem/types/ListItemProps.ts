@@ -53,6 +53,4 @@ export type ListItemProps = Omit<
     shortcutJoinLabel?: string;
     /** Shows a chevron indicating that the item opens a submenu. */
     hasSubmenu?: boolean;
-    /** Lets the content take the remaining width, for example a text field. */
-    isContentFullWidth?: boolean;
   };

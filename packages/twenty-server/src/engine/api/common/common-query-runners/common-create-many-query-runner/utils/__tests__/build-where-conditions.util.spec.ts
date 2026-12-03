@@ -1,4 +1,4 @@
-import { FieldMetadataType, type ObjectRecord } from 'twenty-shared/types';
+import { type ObjectRecord } from 'twenty-shared/types';
 
 import { type ConflictingFieldGroup } from 'src/engine/api/common/common-query-runners/common-create-many-query-runner/types/conflicting-field-group.type';
 import { buildWhereConditions } from 'src/engine/api/common/common-query-runners/common-create-many-query-runner/utils/build-where-conditions.util';
@@ -33,11 +33,7 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['uniqueText'],
         conflictingProperties: [
-          {
-            fullPath: 'uniqueText',
-            column: 'uniqueText',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'uniqueText', column: 'uniqueText' },
         ],
       },
     ];
@@ -57,11 +53,7 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['uniqueText'],
         conflictingProperties: [
-          {
-            fullPath: 'uniqueText',
-            column: 'uniqueText',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'uniqueText', column: 'uniqueText' },
         ],
       },
     ];
@@ -84,11 +76,7 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['uniqueText'],
         conflictingProperties: [
-          {
-            fullPath: 'uniqueText',
-            column: 'uniqueText',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'uniqueText', column: 'uniqueText' },
         ],
       },
     ];
@@ -106,7 +94,6 @@ describe('buildWhereConditions', () => {
           {
             fullPath: 'emailsField.primaryEmail',
             column: 'emailsFieldPrimaryEmail',
-            fieldType: FieldMetadataType.EMAILS,
           },
         ],
       },
@@ -127,11 +114,7 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['uniqueText'],
         conflictingProperties: [
-          {
-            fullPath: 'uniqueText',
-            column: 'uniqueText',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'uniqueText', column: 'uniqueText' },
         ],
       },
       {
@@ -140,7 +123,6 @@ describe('buildWhereConditions', () => {
           {
             fullPath: 'emailsField.primaryEmail',
             column: 'emailsFieldPrimaryEmail',
-            fieldType: FieldMetadataType.EMAILS,
           },
         ],
       },
@@ -161,11 +143,7 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['externalId'],
         conflictingProperties: [
-          {
-            fullPath: 'externalId',
-            column: 'externalId',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'externalId', column: 'externalId' },
         ],
       },
     ];
@@ -184,16 +162,8 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['customerId', 'environment'],
         conflictingProperties: [
-          {
-            fullPath: 'customerId',
-            column: 'customerId',
-            fieldType: FieldMetadataType.RELATION,
-          },
-          {
-            fullPath: 'environment',
-            column: 'environment',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'customerId', column: 'customerId' },
+          { fullPath: 'environment', column: 'environment' },
         ],
       },
     ];
@@ -230,16 +200,8 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['customerId', 'environment'],
         conflictingProperties: [
-          {
-            fullPath: 'customerId',
-            column: 'customerId',
-            fieldType: FieldMetadataType.RELATION,
-          },
-          {
-            fullPath: 'environment',
-            column: 'environment',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'customerId', column: 'customerId' },
+          { fullPath: 'environment', column: 'environment' },
         ],
       },
     ];
@@ -264,16 +226,8 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['customerId', 'environment'],
         conflictingProperties: [
-          {
-            fullPath: 'customerId',
-            column: 'customerId',
-            fieldType: FieldMetadataType.RELATION,
-          },
-          {
-            fullPath: 'environment',
-            column: 'environment',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'customerId', column: 'customerId' },
+          { fullPath: 'environment', column: 'environment' },
         ],
       },
     ];
@@ -299,16 +253,8 @@ describe('buildWhereConditions', () => {
       {
         baseFields: ['customerId', 'environment'],
         conflictingProperties: [
-          {
-            fullPath: 'customerId',
-            column: 'customerId',
-            fieldType: FieldMetadataType.RELATION,
-          },
-          {
-            fullPath: 'environment',
-            column: 'environment',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'customerId', column: 'customerId' },
+          { fullPath: 'environment', column: 'environment' },
         ],
       },
     ];
@@ -328,23 +274,13 @@ describe('buildWhereConditions', () => {
     const groups: ConflictingFieldGroup[] = [
       {
         baseFields: ['id'],
-        conflictingProperties: [
-          { fullPath: 'id', column: 'id', fieldType: FieldMetadataType.UUID },
-        ],
+        conflictingProperties: [{ fullPath: 'id', column: 'id' }],
       },
       {
         baseFields: ['customerId', 'environment'],
         conflictingProperties: [
-          {
-            fullPath: 'customerId',
-            column: 'customerId',
-            fieldType: FieldMetadataType.RELATION,
-          },
-          {
-            fullPath: 'environment',
-            column: 'environment',
-            fieldType: FieldMetadataType.TEXT,
-          },
+          { fullPath: 'customerId', column: 'customerId' },
+          { fullPath: 'environment', column: 'environment' },
         ],
       },
     ];

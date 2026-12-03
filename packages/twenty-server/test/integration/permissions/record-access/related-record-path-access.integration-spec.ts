@@ -35,7 +35,6 @@ import { findOneRoleByLabel } from 'test/integration/metadata/suites/role/utils/
 import { upsertRowLevelPermissionRules } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-rules.util';
 import { updateFeatureFlag } from 'test/integration/metadata/suites/utils/update-feature-flag.util';
 import { findRoleAccessGroupCompactIds } from 'test/integration/permissions/utils/find-role-access-group-compact-ids.util';
-import { restoreWorkspaceAccessGroups } from 'test/integration/permissions/utils/restore-workspace-access-groups.util';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
 import { resolveWorkspaceMemberAuthContext } from 'test/integration/utils/resolve-workspace-member-auth-context.util';
 import { waitForAllJobsToFinish } from 'test/integration/utils/wait-for-all-jobs-to-finish.util';
@@ -57,6 +56,10 @@ const PROJECT_NAME = 'pathAccessProject';
 const TASK_NAME = 'pathAccessTask';
 const workspaceId = SEED_APPLE_WORKSPACE_ID;
 const SCHEMA = `"${getWorkspaceSchemaName(workspaceId)}"`;
+const PATH_FEATURE_FLAGS = [
+  FeatureFlagKey.IS_RELATED_RECORD_PATHS_ENABLED,
+  FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED,
+];
 
 describe('Record access through related record paths', () => {
   let projectObjectMetadataId: string;
@@ -327,6 +330,14 @@ describe('Record access through related record paths', () => {
   };
 
   beforeAll(async () => {
+    for (const featureFlag of PATH_FEATURE_FLAGS) {
+      await updateFeatureFlag({
+        featureFlag,
+        value: true,
+        expectToFail: false,
+      });
+    }
+
     projectObjectMetadataId = await createObject(PROJECT_NAME);
     taskObjectMetadataId = await createObject(TASK_NAME);
 
@@ -387,10 +398,15 @@ describe('Record access through related record paths', () => {
       await deleteObject(projectObjectMetadataId);
       await deleteObject(taskObjectMetadataId);
     } finally {
-      await restoreWorkspaceAccessGroups({
-        workspaceId,
-        recomputedObjectNamesSingular: [],
-      });
+      for (const featureFlag of PATH_FEATURE_FLAGS) {
+        await updateFeatureFlag({
+          featureFlag,
+          value: false,
+          expectToFail: false,
+        });
+      }
+
+      await global.testDataSource.query(`DELETE FROM ${SCHEMA}."accessGroup"`);
     }
   });
 

@@ -34,6 +34,7 @@ import { ApplicationStopService } from 'src/engine/core-modules/application/appl
 import { UserApplicationVariableValueService } from 'src/engine/core-modules/application/application-variable/user-application-variable-value.service';
 import { ApplicationVariableEntityService } from 'src/engine/core-modules/application/application-variable/application-variable.service';
 import { type FlatApplicationVariableMaps } from 'src/engine/metadata-modules/flat-application-variable/types/flat-application-variable-maps.type';
+import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { FlatApplication } from 'src/engine/core-modules/application/types/flat-application.type';
 import { ApplicationTokenService } from 'src/engine/core-modules/auth/token/services/application-token.service';
 import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
@@ -41,19 +42,15 @@ import { EventLogEmitterService } from 'src/engine/core-modules/event-logs/emit/
 import { LOGIC_FUNCTION_EXECUTED_EVENT } from 'src/engine/core-modules/event-logs/emit/events/workspace-event/logic-function/logic-function-executed';
 import { EventLogLiveService } from 'src/engine/core-modules/event-logs/live/event-log-live.service';
 import { parseApplicationLogLines } from 'src/engine/core-modules/event-logs/producers/application-log/parse-application-log-lines';
-import { FileStorageDriverFactory } from 'src/engine/core-modules/file-storage/file-storage-driver.factory';
 import { LogicFunctionDriverFactory } from 'src/engine/core-modules/logic-function/logic-function-drivers/logic-function-driver.factory';
 import { type ExecutableFlatLogicFunction } from 'src/engine/core-modules/logic-function/logic-function-drivers/types/executable-flat-logic-function.type';
 import { LogicFunctionExecutionThrottleService } from 'src/engine/core-modules/logic-function/logic-function-execution-throttle/logic-function-execution-throttle.service';
-import { ALLOWED_OUTBOUND_HOSTS_ENV_VARIABLE_NAME } from 'src/engine/core-modules/logic-function/logic-function-executor/constants/allowed-outbound-hosts-env-variable-name.constant';
-import { buildAllowedOutboundHosts } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/build-allowed-outbound-hosts.util';
 import { buildLogicFunctionErrorLogLine } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/build-logic-function-error-log-line.util';
 import { buildLogicFunctionExecutionUsage } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/build-logic-function-execution-usage.util';
 import { buildLogicFunctionRunMetricEvent } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/build-logic-function-run-metric-event.util';
 import { buildWorkflowCodeStepFlatLogicFunction } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/build-workflow-code-step-flat-logic-function.util';
 import { isLogicFunctionRetryScheduled } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/is-logic-function-retry-scheduled.util';
-import { removeOAuthClientSecretVariables } from 'src/engine/core-modules/logic-function/logic-function-executor/utils/remove-oauth-client-secret-variables.util';
-import { LogicFunctionPrebuiltInstallService } from 'src/engine/core-modules/logic-function/logic-function-prebuilt-install/logic-function-prebuilt-install.service';
+import { LogicFunctionPrebuiltWarmUpService } from 'src/engine/core-modules/logic-function/logic-function-prebuilt-warm-up/logic-function-prebuilt-warm-up.service';
 import { SERVER_ROUTE_PATH } from 'src/engine/core-modules/server-route-trigger/constants/server-route-path.constant';
 import {
   ThrottlerExceptionCode,
@@ -119,7 +116,6 @@ type ExecutionArgs = {
   executionMode?: LogicFunctionExecutionMode;
   workspaceDeletionRequestTimestamp?: string;
   retry?: LogicFunctionRetryContext;
-  withheldServerVariableNames?: string[];
 };
 
 type ExecutionAdmissionOptions = {
@@ -134,7 +130,7 @@ export class LogicFunctionExecutorService {
 
   constructor(
     private readonly logicFunctionDriverFactory: LogicFunctionDriverFactory,
-    private readonly logicFunctionPrebuiltInstallService: LogicFunctionPrebuiltInstallService,
+    private readonly logicFunctionPrebuiltWarmUpService: LogicFunctionPrebuiltWarmUpService,
     private readonly logicFunctionExecutionThrottleService: LogicFunctionExecutionThrottleService,
     private readonly twentyConfigService: TwentyConfigService,
     private readonly workspaceCacheService: WorkspaceCacheService,
@@ -148,9 +144,9 @@ export class LogicFunctionExecutorService {
     private readonly usageQuotaAdmissionService: UsageQuotaAdmissionService,
     private readonly usageLimitQuotaService: UsageLimitQuotaService,
     private readonly workspaceDomainsService: WorkspaceDomainsService,
+    private readonly applicationService: ApplicationService,
     private readonly applicationStopService: ApplicationStopService,
     private readonly coreEntityCacheService: CoreEntityCacheService,
-    private readonly fileStorageDriverFactory: FileStorageDriverFactory,
     @InjectRepository(WorkspaceEntity)
     private readonly workspaceRepository: Repository<WorkspaceEntity>,
   ) {}
@@ -195,7 +191,6 @@ export class LogicFunctionExecutorService {
     workspaceDeletionRequestTimestamp?: string;
     retry?: LogicFunctionRetryContext;
     handlerName?: string;
-    withheldServerVariableNames?: string[];
   } & ExecutionAdmissionOptions): Promise<LogicFunctionExecuteResult> {
     const { flatApplication, flatLogicFunction, flatApplicationVariableMaps } =
       await this.getFlatEntitiesOrThrow({
@@ -216,41 +211,6 @@ export class LogicFunctionExecutorService {
         applicationId: flatApplication.id,
       },
     });
-  }
-
-  // Best-effort: a failed warm-up only costs the first real execution a cold start.
-  async warmUp({
-    workspaceId,
-    logicFunctionId,
-  }: {
-    workspaceId: string;
-    logicFunctionId: string;
-  }): Promise<void> {
-    try {
-      const {
-        flatApplication,
-        flatLogicFunction,
-        flatApplicationVariableMaps,
-      } = await this.getFlatEntitiesOrThrow({ workspaceId, logicFunctionId });
-
-      await this.assertApplicationNotStopped(flatApplication);
-
-      // The bundle's module scope may read process.env, and real executions reuse the warmed module.
-      const envVariables = await this.getExecutionEnvVariables({
-        workspaceId,
-        flatApplication,
-        flatApplicationVariableMaps,
-      });
-
-      await this.logicFunctionDriverFactory
-        .getCurrentDriver()
-        .warmUp({ flatLogicFunction, env: envVariables });
-    } catch (error) {
-      this.logger.warn(
-        `Failed to warm up logic function ${logicFunctionId} in workspace ${workspaceId}: ` +
-          `${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
   }
 
   // The build runs after admission so a rejected run never spends a compilation
@@ -356,7 +316,6 @@ export class LogicFunctionExecutorService {
     executionMode,
     workspaceDeletionRequestTimestamp,
     retry = { retryCount: 0, maxRetries: 0 },
-    withheldServerVariableNames,
   }: ExecutionArgs): Promise<LogicFunctionExecuteResult> {
     const envVariables = await this.getExecutionEnvVariables({
       workspaceId,
@@ -365,7 +324,6 @@ export class LogicFunctionExecutorService {
       userId,
       userWorkspaceId,
       workspaceDeletionRequestTimestamp,
-      withheldServerVariableNames,
     });
 
     const context = await this.buildExecutionContext({
@@ -381,7 +339,7 @@ export class LogicFunctionExecutorService {
       executionMode ?? flatLogicFunction.executionMode;
 
     if (effectiveExecutionMode === LogicFunctionExecutionMode.PREBUILT) {
-      await this.logicFunctionPrebuiltInstallService.ensurePrebuiltBundleInstalled(
+      await this.logicFunctionPrebuiltWarmUpService.ensurePrebuiltBundleInstalled(
         {
           flatLogicFunction,
           flatApplication,
@@ -596,7 +554,6 @@ export class LogicFunctionExecutorService {
     userId,
     userWorkspaceId,
     workspaceDeletionRequestTimestamp,
-    withheldServerVariableNames,
   }: {
     workspaceId: string;
     flatApplication: FlatApplication;
@@ -604,7 +561,6 @@ export class LogicFunctionExecutorService {
     userId?: string;
     userWorkspaceId?: string;
     workspaceDeletionRequestTimestamp?: string;
-    withheldServerVariableNames?: string[];
   }) {
     // Two tokens so a handler can choose per call which access it acts with.
     const hasTriggeringPerson = isDefined(userId) && isDefined(userWorkspaceId);
@@ -641,21 +597,7 @@ export class LogicFunctionExecutorService {
       workspaceId,
       flatApplication,
     });
-    const allowedOutboundHosts = buildAllowedOutboundHosts({
-      declaredAllowedOutboundHosts: flatApplication.allowedOutboundHosts,
-      twentyUrls: [serverUrl, internalServerUrl, functionsBaseUrl],
-      // File downloads redirect to presigned URLs and uploads go straight to them.
-      twentyHostnames: [
-        await this.fileStorageDriverFactory
-          .getCurrentDriver()
-          .getPresignedUrlHostname(),
-      ],
-    });
 
-    const { flatConnectionProviderMaps } =
-      await this.workspaceCacheService.getOrRecompute(workspaceId, [
-        'flatConnectionProviderMaps',
-      ]);
     const serverVariables =
       await this.applicationRegistrationVariableService.getServerEnvVariables({
         applicationRegistrationId: flatApplication.applicationRegistrationId,
@@ -676,19 +618,11 @@ export class LogicFunctionExecutorService {
             ? userWorkspaceId
             : undefined,
       });
-    const variables = removeOAuthClientSecretVariables({
-      variables: {
-        ...serverVariables,
-        ...workspaceVariables,
-        ...userVariables,
-      },
-      flatConnectionProviderMaps,
-      applicationId: flatApplication.id,
-      additionalClientSecretVariableNames: withheldServerVariableNames,
-    });
 
     return {
-      ...variables,
+      ...serverVariables,
+      ...workspaceVariables,
+      ...userVariables,
       [DEFAULT_API_URL_NAME]: serverUrl,
       ...(isNonEmptyString(internalServerUrl)
         ? { [DEFAULT_INTERNAL_API_URL_NAME]: internalServerUrl }
@@ -706,12 +640,6 @@ export class LogicFunctionExecutorService {
         ? `${serverUrl}/${SERVER_ROUTE_PATH}/${flatApplication.applicationRegistrationId}`
         : '',
       APPLICATION_ID: flatApplication.id,
-      ...(isDefined(allowedOutboundHosts)
-        ? {
-            [ALLOWED_OUTBOUND_HOSTS_ENV_VARIABLE_NAME]:
-              JSON.stringify(allowedOutboundHosts),
-          }
-        : {}),
     };
   }
 
@@ -732,9 +660,15 @@ export class LogicFunctionExecutorService {
       return undefined;
     }
 
-    return this.workspaceDomainsService.buildApplicationFunctionsBaseUrl({
-      workspace: { id: workspaceId, subdomain: workspace.subdomain },
-      flatApplication,
+    const primaryPublicDomain =
+      await this.applicationService.findPrimaryPublicDomainName({
+        applicationId: flatApplication.id,
+        workspaceId,
+      });
+
+    return this.workspaceDomainsService.buildPublicFunctionBaseUrl({
+      workspace,
+      primaryPublicDomain,
     });
   }
 

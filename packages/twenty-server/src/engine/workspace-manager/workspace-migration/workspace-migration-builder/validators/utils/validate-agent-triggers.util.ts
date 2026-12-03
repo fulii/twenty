@@ -31,18 +31,6 @@ const isValidCronPattern = (pattern: string): boolean => {
   }
 };
 
-const validateAppEventTriggerSettings = (
-  settings: Record<string, unknown>,
-): AgentTriggerValidationError[] =>
-  isString(settings.eventUniversalIdentifier) &&
-  isValidUuid(settings.eventUniversalIdentifier)
-    ? []
-    : [
-        buildInvalidTriggerError(
-          t`Agent app event trigger eventUniversalIdentifier must be a UUID`,
-        ),
-      ];
-
 const validateDatabaseEventTriggerSettings = (
   settings: Record<string, unknown>,
 ): AgentTriggerValidationError[] => {
@@ -172,8 +160,6 @@ const validateAgentTrigger = (
       return [...errors, ...validateDatabaseEventTriggerSettings(settings)];
     case 'CRON':
       return [...errors, ...validateCronTriggerSettings(settings)];
-    case 'APP_EVENT':
-      return [...errors, ...validateAppEventTriggerSettings(settings)];
     default: {
       const supportedTypes = AGENT_TRIGGER_TYPES.join(', ');
 

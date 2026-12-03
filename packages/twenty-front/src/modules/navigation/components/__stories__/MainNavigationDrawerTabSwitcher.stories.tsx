@@ -58,7 +58,6 @@ const TabSwitcherStory = ({
     initialStore.set(currentWorkspaceState.atom, {
       ...mockCurrentWorkspace,
       featureFlags: [
-        ...mockCurrentWorkspace.featureFlags,
         { key: FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED, value: isInboxEnabled },
       ],
     });
@@ -100,6 +99,7 @@ const TabSwitcherStory = ({
 
 const meta: Meta<TabSwitcherStoryProps> = {
   title: 'Modules/Navigation/MainNavigationDrawerTabSwitcher',
+  component: MainNavigationDrawerTabSwitcher,
   decorators: [ComponentDecorator, ToastDecorator],
   parameters: { container: { width: 240, height: 180 } },
   args: {

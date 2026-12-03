@@ -114,7 +114,7 @@ export const SettingsTableListSection = <
           </TableRow>
           <StyledTableRows>
             {items.map((item) => (
-              <StyledRowWrapper key={item.id} clickable={isDefined(onRowClick)}>
+              <StyledRowWrapper key={item.id} clickable={Boolean(onRowClick)}>
                 <TableRow
                   gridAutoColumns={resolvedGridAutoColumns}
                   onClick={onRowClick ? () => onRowClick(item) : undefined}

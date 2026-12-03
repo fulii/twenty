@@ -10,7 +10,7 @@ export const getLogConsoleRecordChangeFieldDiffs = ({
   entry,
   objectMetadataItem,
 }: {
-  entry: Pick<EventLogRecord, 'event' | 'properties'>;
+  entry: EventLogRecord;
   objectMetadataItem: EnrichedObjectMetadataItem;
 }) => {
   const valuesSnapshot =

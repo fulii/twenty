@@ -1,3 +1,4 @@
 export type WorkflowDiagramStatus =
   | 'computing-diagram'
-  | 'computing-dimensions';
+  | 'computing-dimensions'
+  | 'done';

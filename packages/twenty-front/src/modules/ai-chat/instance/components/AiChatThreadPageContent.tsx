@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react';
+import { StandardObjectNameSingular } from 'twenty-shared/types';
 
-import { inboxNamesByLegacyNameSelector } from '@/ai-chat/states/selectors/inboxNamesByLegacyNameSelector';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { RecordShowPageContent } from '@/object-record/record-show/components/RecordShowPageContent';
 
 type AiChatThreadPageContentProps = {
@@ -9,6 +8,7 @@ type AiChatThreadPageContentProps = {
   headerActions?: ReactNode;
   headerTitle?: ReactNode;
   headerTitlePrefix?: ReactNode;
+  headerTitleAccessory?: ReactNode;
 };
 
 export const AiChatThreadPageContent = ({
@@ -16,22 +16,18 @@ export const AiChatThreadPageContent = ({
   headerActions,
   headerTitle,
   headerTitlePrefix,
-}: AiChatThreadPageContentProps) => {
-  const inboxNamesByLegacyName = useAtomStateValue(
-    inboxNamesByLegacyNameSelector,
-  );
-
-  return (
-    <RecordShowPageContent
-      parameters={{
-        objectNameSingular: inboxNamesByLegacyName.agentChatThread,
-        objectRecordId: threadId,
-      }}
-      headerActions={headerActions}
-      headerTitle={headerTitle}
-      headerTitlePrefix={headerTitlePrefix}
-      headerTitleMode="record-title"
-      isRecordIdentifierBarHidden
-    />
-  );
-};
+  headerTitleAccessory,
+}: AiChatThreadPageContentProps) => (
+  <RecordShowPageContent
+    parameters={{
+      objectNameSingular: StandardObjectNameSingular.AgentChatThread,
+      objectRecordId: threadId,
+    }}
+    headerActions={headerActions}
+    headerTitle={headerTitle}
+    headerTitlePrefix={headerTitlePrefix}
+    headerTitleAccessory={headerTitleAccessory}
+    headerTitleMode="record-title"
+    isRecordIdentifierBarHidden
+  />
+);

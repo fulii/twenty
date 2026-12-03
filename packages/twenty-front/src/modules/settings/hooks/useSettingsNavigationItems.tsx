@@ -122,7 +122,8 @@ const useSettingsNavigationItems = (): SettingsNavigationSection[] => {
           path: SettingsPath.Billing,
           Icon: IconCreditCard,
           isHidden:
-            !isBillingEnabled || !permissionFlagMap[PermissionFlagType.BILLING],
+            !isBillingEnabled ||
+            !permissionFlagMap[PermissionFlagType.WORKSPACE],
         },
         {
           label: t`Developers`,

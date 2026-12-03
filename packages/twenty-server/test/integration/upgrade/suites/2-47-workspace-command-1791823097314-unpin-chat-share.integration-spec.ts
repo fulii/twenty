@@ -13,19 +13,17 @@ const RUN_ON_WORKSPACE_ARGS = {
 
 const CHAT_SHARE_UNIVERSAL_IDENTIFIER = 'b9336f9f-d10c-42c0-b7cd-40c94ae235ef';
 
-type ChatShare = {
-  isPinned: boolean;
-  conditionalAvailabilityExpression: string | null;
-};
-
-const UNPINNED_CHAT_SHARE: ChatShare = {
+const UNPINNED_CHAT_SHARE = {
   isPinned: false,
   conditionalAvailabilityExpression:
     'numberOfSelectedRecords == 1 and noneDefined(selectedRecords, "deletedAt")',
 };
 
 const readChatShare = async () => {
-  const [chatShare]: ChatShare[] = await global.testDataSource.query(
+  const [chatShare]: {
+    isPinned: boolean;
+    conditionalAvailabilityExpression: string | null;
+  }[] = await global.testDataSource.query(
     `SELECT "isPinned", "conditionalAvailabilityExpression"
      FROM core."commandMenuItem"
      WHERE "workspaceId" = $1 AND "universalIdentifier" = $2`,
@@ -42,7 +40,7 @@ describe('2-47 workspace command - unpin chat share (integration)', () => {
   const setChatShare = async ({
     isPinned,
     conditionalAvailabilityExpression,
-  }: ChatShare) => {
+  }: typeof UNPINNED_CHAT_SHARE) => {
     await global.testDataSource.query(
       `UPDATE core."commandMenuItem"
        SET "isPinned" = $3, "conditionalAvailabilityExpression" = $4
@@ -60,24 +58,20 @@ describe('2-47 workspace command - unpin chat share (integration)', () => {
     );
   };
 
-  let seededChatShare: ChatShare;
-
-  beforeAll(async () => {
+  beforeAll(() => {
     command = getAppProviderByClassName<UnpinChatShareCommand>(
       'UnpinChatShareCommand',
     );
     workspaceCacheService = getAppProviderByClassName<WorkspaceCacheService>(
       'WorkspaceCacheService',
     );
-    seededChatShare = await readChatShare();
   });
 
   afterAll(async () => {
-    await setChatShare(seededChatShare);
+    await setChatShare(UNPINNED_CHAT_SHARE);
   });
 
   it('pins the chat Share item behind its flags on down, and moves it back on up', async () => {
-    await setChatShare(UNPINNED_CHAT_SHARE);
     await command.down(RUN_ON_WORKSPACE_ARGS);
 
     expect(await readChatShare()).toEqual({

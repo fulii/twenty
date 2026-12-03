@@ -8,9 +8,9 @@ export const baseTriggerSchema = z.object({
       'Human-readable name for the trigger. Optional but recommended for clarity.',
     ),
   type: z
-    .enum(['DATABASE_EVENT', 'MANUAL', 'CRON', 'WEBHOOK', 'APP_EVENT'])
+    .enum(['DATABASE_EVENT', 'MANUAL', 'CRON', 'WEBHOOK'])
     .describe(
-      'Type of trigger. DATABASE_EVENT for record changes, MANUAL for user-initiated, CRON for scheduled, WEBHOOK for external calls, APP_EVENT for an event emitted by an installed app.',
+      'Type of trigger. DATABASE_EVENT for record changes, MANUAL for user-initiated, CRON for scheduled, WEBHOOK for external calls.',
     ),
   position: z
     .object({ x: z.number(), y: z.number() })

@@ -32,29 +32,17 @@ describe('getTimelineThreadLabel', () => {
     ).toBe('Email thread');
   });
 
-  const chatChannel = {
-    type: MessageChannelType.APP,
-    provider: 'app',
-    applicationId: null,
-    conversationStyle: 'chat',
-  };
-
-  it('should use the conversation name for app chats', () => {
+  it('should use a conversation label for app chats, even with a subject', () => {
     expect(
       getTimelineThreadLabel({
-        subject: 'Family group',
+        subject: 'Intro call',
         visibility: MessageChannelVisibility.SHARE_EVERYTHING,
-        channel: chatChannel,
-      }),
-    ).toBe('Family group');
-  });
-
-  it('should use a conversation label for app chats without a visible name', () => {
-    expect(
-      getTimelineThreadLabel({
-        subject: 'Family group',
-        visibility: MessageChannelVisibility.METADATA,
-        channel: chatChannel,
+        channel: {
+          type: MessageChannelType.APP,
+          provider: 'app',
+          applicationId: null,
+          conversationStyle: 'chat',
+        },
       }),
     ).toBe('Conversation');
   });

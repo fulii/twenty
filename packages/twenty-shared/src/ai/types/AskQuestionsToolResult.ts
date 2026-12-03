@@ -7,5 +7,4 @@ export type AskQuestionsToolResult = {
   questions: AskQuestionItem[];
   status: AskQuestionToolStatus;
   answers?: AskQuestionAnswer[];
-  decidedByWorkspaceMemberId?: string;
 };

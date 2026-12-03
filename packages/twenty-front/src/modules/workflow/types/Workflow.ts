@@ -35,7 +35,6 @@ import {
   type workflowUpdateRecordActionSchema,
   type workflowUpsertRecordActionSchema,
   type workflowWebhookTriggerSchema,
-  type workflowAppEventTriggerSchema,
 } from 'twenty-shared/workflow';
 import { type z } from 'zod';
 
@@ -129,9 +128,6 @@ export type WorkflowManualTrigger = z.infer<typeof workflowManualTriggerSchema>;
 export type WorkflowCronTrigger = z.infer<typeof workflowCronTriggerSchema>;
 export type WorkflowWebhookTrigger = z.infer<
   typeof workflowWebhookTriggerSchema
->;
-export type WorkflowAppEventTrigger = z.infer<
-  typeof workflowAppEventTriggerSchema
 >;
 
 export type WorkflowManualTriggerSettings = WorkflowManualTrigger['settings'];

@@ -13,7 +13,7 @@ export type PageLayoutToolDependencies = {
   pageLayoutToolService: Pick<
     PageLayoutToolService,
     | 'computePageLayoutIdentifierMaps'
-    | 'assertWidgetAvailableOnPageLayoutOrThrow'
+    | 'assertFrontComponentWidgetAvailableOnPageLayoutOrThrow'
   >;
   pageLayoutService: PageLayoutService;
   pageLayoutTabService: PageLayoutTabService;

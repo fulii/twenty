@@ -1,4 +1,3 @@
-import { useUserTimezone } from '@/ui/input/components/internal/date/hooks/useUserTimezone';
 import { InputLabel } from '@/ui/input/components/internal/InputLabel/InputLabel';
 import { styled } from '@linaria/react';
 import { type StepFilter } from 'twenty-shared/types';
@@ -100,8 +99,6 @@ export const CoreObjectFiltersBuilder = ({
   defaultValue,
   onFilterSettingsUpdate,
 }: CoreObjectFiltersBuilderProps) => {
-  const { userTimezone } = useUserTimezone();
-
   return (
     <StepFiltersComponentInstanceContext.Provider value={{ instanceId }}>
       <StepFilterGroupsComponentInstanceContext.Provider value={{ instanceId }}>
@@ -109,7 +106,6 @@ export const CoreObjectFiltersBuilder = ({
           value={{
             stepId: instanceId,
             onFilterSettingsUpdate,
-            timeZone: userTimezone,
           }}
         >
           <CoreObjectFiltersBuilderConditions filterFields={filterFields} />

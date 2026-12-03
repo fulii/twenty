@@ -60,7 +60,6 @@ export const initializeNewAiChatStory = ({
   jotaiStore.set(currentWorkspaceState.atom, {
     ...mockCurrentWorkspace,
     featureFlags: [
-      ...mockCurrentWorkspace.featureFlags,
       {
         key: FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED,
         value: isInboxEnabled,

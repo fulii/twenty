@@ -27,9 +27,8 @@ export const STANDARD_FLAT_OBJECT_METADATA_BUILDERS_BY_OBJECT_NAME = {
       context: {
         universalIdentifier:
           STANDARD_OBJECTS.agentChatThread.universalIdentifier,
-        nameSingular: 'inboxThread',
-        openRecordIn: ObjectOpenRecordIn.SPLIT_VIEW,
-        namePlural: 'inboxThreads',
+        nameSingular: 'agentChatThread',
+        namePlural: 'agentChatThreads',
         labelSingular: i18nLabel(
           msg({
             message: 'Chat',
@@ -69,8 +68,8 @@ export const STANDARD_FLAT_OBJECT_METADATA_BUILDERS_BY_OBJECT_NAME = {
       context: {
         universalIdentifier:
           STANDARD_OBJECTS.agentChatThreadTarget.universalIdentifier,
-        nameSingular: 'inboxThreadTarget',
-        namePlural: 'inboxThreadTargets',
+        nameSingular: 'agentChatThreadTarget',
+        namePlural: 'agentChatThreadTargets',
         labelSingular: i18nLabel(
           msg({
             message: 'Agent chat thread target',
@@ -147,8 +146,8 @@ export const STANDARD_FLAT_OBJECT_METADATA_BUILDERS_BY_OBJECT_NAME = {
       objectName: 'agentMessage',
       context: {
         universalIdentifier: STANDARD_OBJECTS.agentMessage.universalIdentifier,
-        nameSingular: 'inboxMessage',
-        namePlural: 'inboxMessages',
+        nameSingular: 'agentMessage',
+        namePlural: 'agentMessages',
         labelSingular: i18nLabel(
           msg({
             message: 'Agent message',
@@ -190,8 +189,8 @@ export const STANDARD_FLAT_OBJECT_METADATA_BUILDERS_BY_OBJECT_NAME = {
       context: {
         universalIdentifier:
           STANDARD_OBJECTS.agentMessagePart.universalIdentifier,
-        nameSingular: 'inboxMessagePart',
-        namePlural: 'inboxMessageParts',
+        nameSingular: 'agentMessagePart',
+        namePlural: 'agentMessageParts',
         labelSingular: i18nLabel(
           msg({
             message: 'Agent message part',
@@ -233,8 +232,8 @@ export const STANDARD_FLAT_OBJECT_METADATA_BUILDERS_BY_OBJECT_NAME = {
       context: {
         universalIdentifier:
           STANDARD_OBJECTS.agentMessageReaction.universalIdentifier,
-        nameSingular: 'inboxMessageReaction',
-        namePlural: 'inboxMessageReactions',
+        nameSingular: 'agentMessageReaction',
+        namePlural: 'agentMessageReactions',
         labelSingular: i18nLabel(
           msg({
             message: 'Chat message reaction',
@@ -278,8 +277,8 @@ export const STANDARD_FLAT_OBJECT_METADATA_BUILDERS_BY_OBJECT_NAME = {
       context: {
         universalIdentifier:
           STANDARD_OBJECTS.agentChatThreadParticipant.universalIdentifier,
-        nameSingular: 'inboxThreadParticipant',
-        namePlural: 'inboxThreadParticipants',
+        nameSingular: 'agentChatThreadParticipant',
+        namePlural: 'agentChatThreadParticipants',
         labelSingular: i18nLabel(
           msg({
             message: 'Chat thread participant',

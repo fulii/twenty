@@ -23,10 +23,6 @@ import {
   type ObjectRecordDestroyedTrackEvent,
 } from 'src/engine/core-modules/event-logs/emit/events/object-event/object-record-destroyed';
 import {
-  type APPLICATION_REGISTRATION_VARIABLE_UPDATED_EVENT,
-  type ApplicationRegistrationVariableUpdatedTrackEvent,
-} from 'src/engine/core-modules/event-logs/emit/events/workspace-event/application-registration-variable/application-registration-variable-updated';
-import {
   type CUSTOM_DOMAIN_ACTIVATED_EVENT,
   type CustomDomainActivatedTrackEvent,
 } from 'src/engine/core-modules/event-logs/emit/events/workspace-event/custom-domain/custom-domain-activated';
@@ -88,8 +84,7 @@ export type TrackEventName =
   | typeof WORKSPACE_CREATED_EVENT
   | typeof PAYMENT_RECEIVED_EVENT
   | typeof SERVER_ADMIN_ACCESS_CHANGED_EVENT
-  | typeof WORKSPACE_DATA_EXPORT_REQUESTED_EVENT
-  | typeof APPLICATION_REGISTRATION_VARIABLE_UPDATED_EVENT;
+  | typeof WORKSPACE_DATA_EXPORT_REQUESTED_EVENT;
 
 export interface TrackEvents {
   [AUTH_SESSION_EVENT]: AuthSessionTrackEvent;
@@ -109,7 +104,6 @@ export interface TrackEvents {
   [PAYMENT_RECEIVED_EVENT]: PaymentReceivedTrackEvent;
   [SERVER_ADMIN_ACCESS_CHANGED_EVENT]: ServerAdminAccessChangedTrackEvent;
   [WORKSPACE_DATA_EXPORT_REQUESTED_EVENT]: WorkspaceDataExportRequestedTrackEvent;
-  [APPLICATION_REGISTRATION_VARIABLE_UPDATED_EVENT]: ApplicationRegistrationVariableUpdatedTrackEvent;
 }
 
 export type TrackEventProperties<T extends TrackEventName> =

@@ -16,9 +16,8 @@ export const WithLock = (
 
     const originalMethod = descriptor.value;
 
-    descriptor.value = async function (
-      ...args: [Record<string, unknown>, ...unknown[]]
-    ) {
+    // oxlint-disable-next-line typescript/no-explicit-any
+    descriptor.value = async function (...args: any[]) {
       const self = this as { cacheLockService: CacheLockService };
 
       if (!self.cacheLockService) {

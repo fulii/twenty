@@ -11,7 +11,7 @@ jest.mock('@/object-metadata/states/objectMetadataItemFamilySelector', () => ({
   objectMetadataItemFamilySelector: {
     type: 'FamilySelector',
     selectorFamily: () =>
-      atom({ id: 'chat-object-metadata-id', nameSingular: 'inboxThread' }),
+      atom({ id: 'chat-object-metadata-id', nameSingular: 'agentChatThread' }),
   },
 }));
 

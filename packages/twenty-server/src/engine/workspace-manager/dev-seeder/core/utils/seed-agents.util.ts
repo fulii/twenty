@@ -17,10 +17,10 @@ type SeedAgentsQueryRunner = {
   manager: Pick<QueryRunner['manager'], 'createQueryBuilder'>;
 };
 
-const agentChatThreadTableName = 'inboxThread';
+const agentChatThreadTableName = 'agentChatThread';
 const agentTurnTableName = 'agentTurn';
-const agentMessageTableName = 'inboxMessage';
-const agentMessagePartTableName = 'inboxMessagePart';
+const agentMessageTableName = 'agentMessage';
+const agentMessagePartTableName = 'agentMessagePart';
 
 export const AGENT_DATA_SEED_IDS = {
   APPLE_DEFAULT_AGENT: '20202020-0000-4000-8000-000000000001',

@@ -50,9 +50,4 @@ export const coreAgentTriggerSchema = z.discriminatedUnion('type', [
       pattern: z.string().trim().min(1).refine(isValidCronPattern),
     }),
   }),
-  z.object({
-    ...agentTriggerBaseShape,
-    type: z.literal('APP_EVENT'),
-    settings: z.object({ eventUniversalIdentifier: z.uuid() }),
-  }),
 ]);

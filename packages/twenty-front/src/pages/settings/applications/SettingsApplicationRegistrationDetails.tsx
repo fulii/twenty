@@ -1,4 +1,3 @@
-import { SettingsSkeletonLoader } from '@/settings/components/SettingsSkeletonLoader';
 import { useRefetchOnApplicationRegistrationChange } from '@/applications/hooks/useRefetchOnApplicationRegistrationChange';
 import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLayout';
 import { SettingsTabBar } from '@/settings/components/layout/SettingsTabBar';
@@ -55,11 +54,7 @@ export const SettingsApplicationRegistrationDetails = () => {
 
   const registration = data?.findOneApplicationRegistration;
 
-  if (loading) {
-    return <SettingsSkeletonLoader />;
-  }
-
-  if (!isDefined(registration)) {
+  if (loading || !isDefined(registration)) {
     return null;
   }
 

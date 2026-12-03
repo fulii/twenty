@@ -7,7 +7,6 @@ type WorkflowStepFilterContextType = {
     filterSettings: FilterSettings,
   ) => void | Promise<void>;
   readonly?: boolean;
-  timeZone?: string;
 };
 
 export const WorkflowStepFilterContext =

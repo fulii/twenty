@@ -17,13 +17,9 @@ jest.mock('@/object-record/hooks/useObjectRecordSearchRecords', () => ({
 describe('navigation record search empty state', () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    jest.mocked(useObjectRecordSearchRecords).mockReturnValue({
-      loading: false,
-      searchRecords: [],
-      error: undefined,
-      hasNextPage: false,
-      fetchMoreRecords: jest.fn(),
-    });
+    jest
+      .mocked(useObjectRecordSearchRecords)
+      .mockReturnValue({ loading: false, searchRecords: [], error: undefined });
   });
   afterEach(() => jest.useRealTimers());
 
@@ -60,7 +56,6 @@ describe('navigation record search duplicates', () => {
     };
     jest.mocked(useObjectRecordSearchRecords).mockReturnValue({
       loading: false,
-      hasNextPage: false,
       searchRecords: [
         {
           ...record,
@@ -71,7 +66,6 @@ describe('navigation record search duplicates', () => {
         },
       ],
       error: undefined,
-      fetchMoreRecords: jest.fn(),
     });
     const existingItem: NavigationMenuItem = {
       id: 'navigation-ivan',

@@ -117,7 +117,11 @@ export const WorkflowRunVisualizerEffect = ({
         return;
       }
 
-      store.set(workflowDiagramStatusState, 'computing-diagram');
+      const workflowDiagramStatus = store.get(workflowDiagramStatusState);
+
+      if (workflowDiagramStatus !== 'done') {
+        store.set(workflowDiagramStatusState, 'computing-diagram');
+      }
 
       store.set(flow, {
         workflowVersionId: versionId,
@@ -157,7 +161,9 @@ export const WorkflowRunVisualizerEffect = ({
         }),
       };
 
-      store.set(workflowDiagramStatusState, 'computing-dimensions');
+      if (workflowDiagramStatus !== 'done') {
+        store.set(workflowDiagramStatusState, 'computing-dimensions');
+      }
 
       if (!isDefined(stepToOpenByDefault)) {
         store.set(workflowDiagram, baseWorkflowRunDiagram);

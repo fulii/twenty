@@ -8,9 +8,9 @@ import {
   ViewType,
 } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
+import { IsNull } from 'typeorm';
 import { v4 } from 'uuid';
 
-import { workspaceAuthContextStorage } from 'src/engine/core-modules/auth/storage/workspace-auth-context.storage';
 import { ApplicationService } from 'src/engine/core-modules/application/application.service';
 import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
@@ -18,6 +18,7 @@ import { addFlatEntityToFlatEntityMapsOrThrow } from 'src/engine/metadata-module
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { resolveEffectiveFlatEntity } from 'src/engine/metadata-modules/overrides/utils/resolve-effective-flat-entity.util';
 import { resolveEntityRelationUniversalIdentifiers } from 'src/engine/metadata-modules/flat-entity/utils/resolve-entity-relation-universal-identifiers.util';
+import { splitEntitiesByRemovalStrategy } from 'src/engine/metadata-modules/flat-entity/utils/split-entities-by-removal-strategy.util';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
 import { isFlatPageLayoutWidgetConfigurationOfType } from 'src/engine/metadata-modules/flat-page-layout-widget/utils/is-flat-page-layout-widget-configuration-of-type.util';
 import { FieldDisplayMode } from 'src/engine/metadata-modules/page-layout-widget/enums/field-display-mode.enum';
@@ -218,7 +219,12 @@ export class ViewWidgetUpsertService {
     ) {
       const view = await this.viewRepository.findOne(
         upsertContext.workspaceId,
-        { where: { id: upsertContext.viewId } },
+        {
+          where: {
+            id: upsertContext.viewId,
+            deletedAt: IsNull(),
+          },
+        },
       );
 
       if (!isDefined(view)) {
@@ -329,6 +335,35 @@ export class ViewWidgetUpsertService {
         })
       : undefined;
 
+    const {
+      toHardDelete: filterGroupsToDelete,
+      toDeactivate: filterGroupsToDeactivate,
+    } = splitEntitiesByRemovalStrategy({
+      metadataName: 'viewFilterGroup',
+      entitiesToRemove: viewFilterGroupOperations.filterGroupsToRemove,
+      workspaceCustomApplicationUniversalIdentifier:
+        upsertContext.applicationUniversalIdentifier,
+      now: upsertContext.now,
+    });
+
+    const { toHardDelete: filtersToDelete, toDeactivate: filtersToDeactivate } =
+      splitEntitiesByRemovalStrategy({
+        metadataName: 'viewFilter',
+        entitiesToRemove: viewFilterOperations.filtersToRemove,
+        workspaceCustomApplicationUniversalIdentifier:
+          upsertContext.applicationUniversalIdentifier,
+        now: upsertContext.now,
+      });
+
+    const { toHardDelete: sortsToDelete, toDeactivate: sortsToDeactivate } =
+      splitEntitiesByRemovalStrategy({
+        metadataName: 'viewSort',
+        entitiesToRemove: viewSortOperations.sortsToRemove,
+        workspaceCustomApplicationUniversalIdentifier:
+          upsertContext.applicationUniversalIdentifier,
+        now: upsertContext.now,
+      });
+
     const validateAndBuildResult =
       await this.workspaceMigrationValidateBuildAndRunService.validateBuildAndRunWorkspaceMigration(
         {
@@ -357,25 +392,31 @@ export class ViewWidgetUpsertService {
             viewFilterGroup: {
               flatEntityToCreate:
                 viewFilterGroupOperations.filterGroupsToCreate,
-              flatEntityToDelete:
-                viewFilterGroupOperations.filterGroupsToRemove,
-              flatEntityToUpdate:
-                viewFilterGroupOperations.filterGroupsToUpdate,
+              flatEntityToDelete: filterGroupsToDelete,
+              flatEntityToUpdate: [
+                ...viewFilterGroupOperations.filterGroupsToUpdate,
+                ...filterGroupsToDeactivate,
+              ],
             },
             viewFilter: {
               flatEntityToCreate: viewFilterOperations.filtersToCreate,
-              flatEntityToDelete: viewFilterOperations.filtersToRemove,
-              flatEntityToUpdate: viewFilterOperations.filtersToUpdate,
+              flatEntityToDelete: filtersToDelete,
+              flatEntityToUpdate: [
+                ...viewFilterOperations.filtersToUpdate,
+                ...filtersToDeactivate,
+              ],
             },
             viewSort: {
               flatEntityToCreate: viewSortOperations.sortsToCreate,
-              flatEntityToDelete: viewSortOperations.sortsToRemove,
-              flatEntityToUpdate: viewSortOperations.sortsToUpdate,
+              flatEntityToDelete: sortsToDelete,
+              flatEntityToUpdate: [
+                ...viewSortOperations.sortsToUpdate,
+                ...sortsToDeactivate,
+              ],
             },
           },
           workspaceId: upsertContext.workspaceId,
           isSystemBuild: false,
-          authContext: workspaceAuthContextStorage.getStore(),
           applicationUniversalIdentifier:
             upsertContext.applicationUniversalIdentifier,
         },
@@ -389,7 +430,10 @@ export class ViewWidgetUpsertService {
     }
 
     const view = await this.viewRepository.findOne(upsertContext.workspaceId, {
-      where: { id: upsertContext.viewId },
+      where: {
+        id: upsertContext.viewId,
+        deletedAt: IsNull(),
+      },
     });
 
     if (!isDefined(view)) {

@@ -52,8 +52,8 @@ const SALES_CHANNEL = {
 const CHAT_OBJECT_METADATA_ITEM = {
   ...getMockObjectMetadataItemOrThrow('note'),
   id: 'chat-object',
-  nameSingular: 'inboxThread',
-  namePlural: 'inboxThreads',
+  nameSingular: 'agentChatThread',
+  namePlural: 'agentChatThreads',
   fields: [],
   readableFields: [],
   updatableFields: [],
@@ -71,13 +71,6 @@ jest.mock('@/ai-chat/threads/hooks/useAiChatThreadRename', () => ({
     cancelRename: jest.fn(),
     commitRename: jest.fn(),
   }),
-}));
-
-let mockIsMobile = false;
-
-jest.mock('twenty-ui/utilities', () => ({
-  ...jest.requireActual('twenty-ui/utilities'),
-  useIsMobile: () => mockIsMobile,
 }));
 
 jest.mock('@/ai-chat/threads/hooks/useExecuteAiChatThreadStatusAction', () => ({
@@ -134,7 +127,6 @@ const renderThread = async ({
       store.set(currentWorkspaceState.atom, {
         ...mockCurrentWorkspace,
         featureFlags: [
-          ...mockCurrentWorkspace.featureFlags,
           {
             key: FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED,
             value: isInboxEnabled,
@@ -215,10 +207,6 @@ describe('InboxThreadListItem action availability', () => {
   beforeAll(() => {
     i18n.load({ [SOURCE_LOCALE]: messages });
     i18n.activate(SOURCE_LOCALE);
-  });
-
-  beforeEach(() => {
-    mockIsMobile = false;
   });
 
   it.each([
@@ -347,24 +335,4 @@ describe('InboxThreadListItem action availability', () => {
       screen.queryByRole('button', { name: 'Chat actions' }),
     ).not.toBeInTheDocument();
   });
-
-  it.each([
-    { scope: 'INBOX', hiddenButtons: ['Snooze', 'Done'] },
-    { scope: 'SNOOZED', hiddenButtons: ['Change', 'Wake now'] },
-    { scope: 'ARCHIVED', hiddenButtons: ['Reopen'] },
-  ] satisfies { scope: ThreadScope; hiddenButtons: string[] }[])(
-    'leaves $scope triage to More on mobile',
-    async ({ scope, hiddenButtons }) => {
-      mockIsMobile = true;
-
-      await renderThread({ scope });
-
-      expect(
-        screen.getByRole('button', { name: 'Chat actions' }),
-      ).toBeInTheDocument();
-      hiddenButtons.forEach((name) =>
-        expect(screen.queryByRole('button', { name })).not.toBeInTheDocument(),
-      );
-    },
-  );
 });

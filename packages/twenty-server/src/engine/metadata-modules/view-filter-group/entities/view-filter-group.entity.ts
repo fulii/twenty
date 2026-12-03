@@ -1,6 +1,7 @@
 import {
   Column,
   CreateDateColumn,
+  DeleteDateColumn,
   Entity,
   Index,
   JoinColumn,
@@ -10,8 +11,6 @@ import {
   type Relation,
   UpdateDateColumn,
 } from 'typeorm';
-import { DROP_VIEW_DELETED_AT_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-66/drop-view-deleted-at-upgrade-command-name.constant';
-import { WasRemovedInUpgrade } from 'src/engine/core-modules/upgrade/decorators/was-removed-in-upgrade.decorator';
 import { ViewFilterGroupLogicalOperator } from 'twenty-shared/types';
 
 import { ViewFilterEntity } from 'src/engine/metadata-modules/view-filter/entities/view-filter.entity';
@@ -49,17 +48,8 @@ export class ViewFilterGroupEntity extends SyncableEntity {
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 
-  @WasRemovedInUpgrade({
-    upgradeCommandName: DROP_VIEW_DELETED_AT_UPGRADE_COMMAND_NAME,
-  })
-  @Column({
-    nullable: true,
-    type: 'timestamptz',
-    select: false,
-    insert: false,
-    update: false,
-  })
-  deletedAt?: WasRemovedInUpgrade<Date> | null;
+  @DeleteDateColumn({ type: 'timestamptz' })
+  deletedAt?: Date | null;
 
   @ManyToOne(() => ViewEntity, (view) => view.viewFilterGroups, {
     onDelete: 'CASCADE',

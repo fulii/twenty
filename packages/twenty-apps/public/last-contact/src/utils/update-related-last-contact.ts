@@ -32,7 +32,7 @@ const buildData = ({
   kind,
 }: RelatedInteraction): Record<string, string | null> => ({
   lastContactAt: occurredAt,
-  lastContactItemMessageId: kind === 'meeting' ? null : itemId,
+  lastContactItemMessageId: kind === 'email' ? itemId : null,
   lastContactItemCalendarEventId: kind === 'meeting' ? itemId : null,
 });
 

@@ -27,11 +27,6 @@ export type CronTriggerSettings = {
   pattern: string;
 };
 
-export type AppEventTriggerSettings = {
-  eventUniversalIdentifier: string;
-};
-
 export type AutomatedTriggerSettings =
-  | AppEventTriggerSettings
   | DatabaseEventTriggerSettings
   | CronTriggerSettings;

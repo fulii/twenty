@@ -10,6 +10,4 @@ export interface LocalDriverOptions {
   cacheLockService: CacheLockService;
   workspaceCacheService: WorkspaceCacheService;
   secureHttpClientService: SecureHttpClientService;
-  maxConcurrentExecutions: number;
-  maxOldSpaceSizeMb: number;
 }

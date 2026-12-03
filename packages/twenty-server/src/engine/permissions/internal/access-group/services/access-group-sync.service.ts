@@ -56,11 +56,12 @@ export class AccessGroupSyncService {
   }: Required<SyncAccessGroupsJobData>): Promise<void> {
     const syncStart = performance.now();
 
-    await this.workspaceCacheService.markWorkspaceLocalCacheStale(workspaceId);
+    await this.workspaceCacheService.evictWorkspaceFromLocalCache(workspaceId);
 
     const workspaceCache = await this.workspaceCacheService.getOrRecompute(
       workspaceId,
       [
+        'featureFlagsMap',
         'rolesPermissions',
         'flatObjectMetadataMaps',
         'flatFieldMetadataMaps',

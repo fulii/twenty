@@ -18,7 +18,6 @@ export type ApplicationManifest = SyncableEntityOptions & {
   description: string;
   requestedCapabilities?: ApplicationCapability[];
   requestedIframeMediaPermissions?: IframeMediaPermission[];
-  allowedOutboundHosts?: string[];
   applicationVariables?: ApplicationVariables;
   billing?: ApplicationBilling;
   serverVariables?: ServerVariables;

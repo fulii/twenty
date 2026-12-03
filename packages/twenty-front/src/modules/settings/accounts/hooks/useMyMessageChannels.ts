@@ -3,10 +3,7 @@ import { GET_MY_MESSAGE_CHANNELS } from '@/settings/accounts/graphql/queries/get
 import { useApolloClient, useQuery } from '@apollo/client/react';
 import { isDefined } from 'twenty-shared/utils';
 
-export const useMyMessageChannels = (
-  connectedAccountId?: string,
-  { skip = false }: { skip?: boolean } = {},
-) => {
+export const useMyMessageChannels = (connectedAccountId?: string) => {
   const apolloClient = useApolloClient();
 
   const { data, loading, error, refetch } = useQuery<{
@@ -14,7 +11,6 @@ export const useMyMessageChannels = (
   }>(GET_MY_MESSAGE_CHANNELS, {
     client: apolloClient,
     variables: connectedAccountId ? { connectedAccountId } : undefined,
-    skip,
   });
 
   return {

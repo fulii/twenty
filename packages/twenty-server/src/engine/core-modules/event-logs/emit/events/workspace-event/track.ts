@@ -11,7 +11,8 @@ export const genericTrackSchema = baseEventSchema.extend({
 export type GenericTrackEvent<E extends string = string> = {
   type: 'track';
   event: E;
-  properties: Record<string, unknown>;
+  // oxlint-disable-next-line typescript/no-explicit-any
+  properties: any;
   timestamp: string;
   version: string;
   userId?: string;

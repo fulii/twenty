@@ -1,10 +1,9 @@
-import { isNonEmptyArray } from '@sniptt/guards';
 import { type CoreApiClient } from 'twenty-client-sdk/core';
 
 import { type SlackAssistantFeedbackRating } from 'src/logic-functions/types/slack-assistant-feedback-rating.type';
 
 export const updateSlackAssistantRequestFeedback = async (
-  client: Pick<CoreApiClient, 'mutation'>,
+  client: CoreApiClient,
   {
     id,
     feedbackRating,
@@ -12,16 +11,14 @@ export const updateSlackAssistantRequestFeedback = async (
     id: string;
     feedbackRating: SlackAssistantFeedbackRating;
   },
-): Promise<boolean> => {
-  const mutationResult = await client.mutation({
-    updateSlackAssistantRequests: {
+): Promise<void> => {
+  await client.mutation({
+    updateSlackAssistantRequest: {
       __args: {
+        id,
         data: { feedbackRating },
-        filter: { id: { eq: id }, deletedAt: { is: 'NULL' } },
       },
       id: true,
     },
   });
-
-  return isNonEmptyArray(mutationResult.updateSlackAssistantRequests);
 };

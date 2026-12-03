@@ -1,15 +1,24 @@
 import { t } from '@lingui/core/macro';
+import { isNonEmptyString } from '@sniptt/guards';
 
-import { getVisibleTimelineThreadSubject } from '@/activities/emails/utils/getVisibleTimelineThreadSubject';
 import { isChatTimelineThreadChannel } from '@/activities/emails/utils/isChatTimelineThreadChannel';
-import { type TimelineThread } from '~/generated/graphql';
+import {
+  MessageChannelVisibility,
+  type TimelineThread,
+} from '~/generated/graphql';
 
 export const getTimelineThreadLabel = (
   thread: Pick<TimelineThread, 'subject' | 'visibility' | 'channel'>,
 ) => {
-  const fallbackLabel = isChatTimelineThreadChannel(thread.channel)
-    ? t`Conversation`
-    : t`Email thread`;
+  if (isChatTimelineThreadChannel(thread.channel)) {
+    return t`Conversation`;
+  }
 
-  return getVisibleTimelineThreadSubject(thread) ?? fallbackLabel;
+  const isSubjectVisible =
+    thread.visibility === MessageChannelVisibility.SUBJECT ||
+    thread.visibility === MessageChannelVisibility.SHARE_EVERYTHING;
+
+  return isSubjectVisible && isNonEmptyString(thread.subject)
+    ? thread.subject
+    : t`Email thread`;
 };

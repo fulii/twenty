@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
-import { IconButton } from 'twenty-ui/components/input';
 import { IconArrowBackUp, IconBell, IconCheck, IconZzz } from 'twenty-ui/icon';
+import { Button } from 'twenty-ui/primitives/input';
 
 type InboxThreadTriageButtonsProps = {
   status: 'open' | 'snoozed' | 'done';
@@ -21,41 +21,35 @@ export const InboxThreadTriageButtons = ({
 
   if (status === 'done') {
     return (
-      <IconButton
+      <Button
         size="sm"
-        tooltip={t`Reopen`}
-        aria-label={t`Reopen`}
+        startIcon={<IconArrowBackUp />}
         disabled={isPending}
         onClick={onReopen}
       >
-        <IconArrowBackUp />
-      </IconButton>
+        {t`Reopen`}
+      </Button>
     );
   }
 
-  const snoozeLabel = status === 'snoozed' ? t`Change` : t`Snooze`;
-  const doneLabel = status === 'snoozed' ? t`Wake now` : t`Done`;
-
   return (
     <>
-      <IconButton
+      <Button
         size="sm"
-        tooltip={snoozeLabel}
-        aria-label={snoozeLabel}
+        startIcon={<IconZzz />}
         disabled={isPending}
         onClick={onSnooze}
       >
-        <IconZzz />
-      </IconButton>
-      <IconButton
+        {status === 'snoozed' ? t`Change` : t`Snooze`}
+      </Button>
+      <Button
         size="sm"
-        tooltip={doneLabel}
-        aria-label={doneLabel}
+        startIcon={status === 'snoozed' ? <IconBell /> : <IconCheck />}
         disabled={isPending}
         onClick={status === 'snoozed' ? onReopen : onDone}
       >
-        {status === 'snoozed' ? <IconBell /> : <IconCheck />}
-      </IconButton>
+        {status === 'snoozed' ? t`Wake now` : t`Done`}
+      </Button>
     </>
   );
 };

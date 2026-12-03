@@ -33,21 +33,24 @@ export const useUpdateAiChatThreadChannelCopy = () => {
       optimisticChannelCopy: InboxThreadChannelCopy;
     }) => {
       const { threadId } = variables;
-      const isThreadLoaded = isDefined(
-        store.get(aiChatThreadRecordFamilySelector.selectorFamily(threadId)),
-      );
-      const optimisticUpdate = isThreadLoaded
-        ? applyOptimisticAiChatThreadUpdate({
-            id: threadId,
-            ...optimisticChannelCopy,
-          })
-        : undefined;
+      if (
+        !isDefined(
+          store.get(aiChatThreadRecordFamilySelector.selectorFamily(threadId)),
+        )
+      ) {
+        return;
+      }
+
+      const { rollback } = applyOptimisticAiChatThreadUpdate({
+        id: threadId,
+        ...optimisticChannelCopy,
+      });
 
       try {
         await client.mutate({ mutation, variables });
       } catch (error) {
         enqueueToast(getToastOptionsFromError({ error }));
-        optimisticUpdate?.rollback();
+        rollback();
       }
     },
     [applyOptimisticAiChatThreadUpdate, client, enqueueToast, store],

@@ -13,7 +13,7 @@ export const destroyAgentChatThread = async ({
 }): Promise<void> => {
   const response = await makeGraphqlApiRequest(
     destroyOneOperationFactory({
-      objectMetadataSingularName: 'inboxThread',
+      objectMetadataSingularName: 'agentChatThread',
       gqlFields: 'id',
       recordId: threadId,
     }),

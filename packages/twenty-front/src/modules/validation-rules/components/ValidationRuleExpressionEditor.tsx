@@ -1,5 +1,4 @@
 import { styled } from '@linaria/react';
-import { isNonEmptyString } from '@sniptt/guards';
 import { useLingui } from '@lingui/react/macro';
 import { type JSONContent } from '@tiptap/core';
 import Document from '@tiptap/extension-document';
@@ -15,6 +14,7 @@ import {
   isDefined,
 } from 'twenty-shared/utils';
 import { Field } from 'twenty-ui/primitives/input';
+import { Card } from 'twenty-ui/primitives/surfaces';
 import { themeCssVariables } from 'twenty-ui/theme';
 
 import { FORM_FIELD_PLACEHOLDER_STYLES } from '@/ui/input/constants/FormFieldPlaceholderStyles';
@@ -27,7 +27,6 @@ import { type ValidationRuleEditorField } from '@/validation-rules/types/Validat
 import { type ValidationRuleFieldNodeAttributes } from '@/validation-rules/types/ValidationRuleFieldNodeAttributes';
 import { type ValidationRuleHelperContext } from '@/validation-rules/types/ValidationRuleHelperContext';
 import { type ValidationRuleHelperItem } from '@/validation-rules/types/ValidationRuleHelperItem';
-import { type ValidationRuleSyntaxDefinition } from '@/validation-rules/types/ValidationRuleSyntaxDefinition';
 import { buildValidationRuleEditorParagraphContent } from '@/validation-rules/utils/buildValidationRuleEditorParagraphContent';
 import { computeValidationRuleEditorSegments } from '@/validation-rules/utils/computeValidationRuleEditorSegments';
 import { computeValidationRuleHelperContext } from '@/validation-rules/utils/computeValidationRuleHelperContext';
@@ -42,41 +41,33 @@ const SingleParagraphDocument = Document.extend({ content: 'paragraph' });
 
 const StyledAskAiButtonContainer = styled.div`
   position: absolute;
-  right: ${themeCssVariables.spacing[2]};
-  top: ${themeCssVariables.spacing[3]};
+  right: ${themeCssVariables.spacing[1]};
+  top: ${themeCssVariables.spacing[1]};
 `;
 
-const StyledEditorSection = styled.div<{ hasError: boolean }>`
-  background: ${themeCssVariables.background.secondary};
-  border-bottom: 1px solid ${themeCssVariables.border.color.medium};
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
-  box-shadow: ${({ hasError }) =>
-    hasError
-      ? `inset 0 0 0 1px ${themeCssVariables.border.color.danger}`
-      : 'none'};
-
-  &:focus-within {
-    box-shadow: inset 0 0 0 1px ${themeCssVariables.color.blue};
-  }
-`;
-
-const StyledEditorMessage = styled.div`
-  padding: 0 ${themeCssVariables.spacing[4]} ${themeCssVariables.spacing[3]};
-`;
-
-const StyledEditor = styled.div`
+const StyledEditor = styled.div<{ hasError: boolean }>`
+  background: ${themeCssVariables.background.transparent.lighter};
+  border: 1px solid
+    ${({ hasError }) =>
+      hasError
+        ? themeCssVariables.border.color.danger
+        : themeCssVariables.border.color.medium};
+  border-radius: ${themeCssVariables.border.radius.sm};
   color: ${themeCssVariables.font.color.primary};
   font-family: ${themeCssVariables.code.font.family};
   font-size: ${themeCssVariables.font.size.md};
   position: relative;
 
+  &:focus-within {
+    border-color: ${themeCssVariables.color.blue};
+  }
+
   .tiptap {
     line-height: 24px;
     min-height: 56px;
     outline: none;
-    padding: ${themeCssVariables.spacing[3]} ${themeCssVariables.spacing[8]}
-      ${themeCssVariables.spacing[3]} ${themeCssVariables.spacing[4]};
+    padding: ${themeCssVariables.spacing[2]} ${themeCssVariables.spacing[8]}
+      ${themeCssVariables.spacing[2]} ${themeCssVariables.spacing[3]};
     white-space: pre-wrap;
     word-break: break-word;
 
@@ -119,12 +110,6 @@ type ValidationRuleExpressionEditorProps = {
   fields: ValidationRuleFieldDescriptor[];
   editorFields: ValidationRuleEditorField[];
   onChange: (expression: string) => void;
-  compileExpression?: typeof compileValidationRuleExpression;
-  functionDefinitions?: ValidationRuleSyntaxDefinition[];
-  keywordDefinitions?: ValidationRuleSyntaxDefinition[];
-  shouldShowValidationRuleGuidance?: boolean;
-  hint?: string;
-  ariaLabel?: string;
 };
 
 export const ValidationRuleExpressionEditor = ({
@@ -132,12 +117,6 @@ export const ValidationRuleExpressionEditor = ({
   fields,
   editorFields,
   onChange,
-  compileExpression = compileValidationRuleExpression,
-  functionDefinitions,
-  keywordDefinitions,
-  shouldShowValidationRuleGuidance = true,
-  hint,
-  ariaLabel,
 }: ValidationRuleExpressionEditorProps) => {
   const { t } = useLingui();
 
@@ -145,9 +124,8 @@ export const ValidationRuleExpressionEditor = ({
     useState<ValidationRuleHelperContext>(() =>
       computeValidationRuleHelperContext({
         textBeforeCursor: '',
+        isCursorAfterField: false,
         fields: editorFields,
-        functionDefinitions,
-        keywordDefinitions,
       }),
     );
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -172,8 +150,6 @@ export const ValidationRuleExpressionEditor = ({
       computeValidationRuleHelperContextAtCursor({
         editor,
         fields: editorFields,
-        functionDefinitions,
-        keywordDefinitions,
       }),
     );
     setHighlightedIndex(0);
@@ -208,10 +184,7 @@ export const ValidationRuleExpressionEditor = ({
         placeholder: t`Type a field name or a function`,
       }),
       ValidationRuleFieldNode,
-      ValidationRuleExpressionExtension.configure({
-        getFieldNodeAttributes,
-        functionNames: functionDefinitions?.map(({ name }) => name),
-      }),
+      ValidationRuleExpressionExtension.configure({ getFieldNodeAttributes }),
     ],
     content: initialContent,
     onUpdate: ({ editor: updatedEditor }) => {
@@ -223,7 +196,7 @@ export const ValidationRuleExpressionEditor = ({
     editorProps: {
       attributes: {
         role: 'textbox',
-        'aria-label': ariaLabel ?? t`Condition`,
+        'aria-label': t`Condition`,
         spellcheck: 'false',
       },
       handleKeyDown: (_view, event) => handleEditorKeyDown(event),
@@ -245,8 +218,6 @@ export const ValidationRuleExpressionEditor = ({
       replaceFromOffset: computeValidationRuleHelperContextAtCursor({
         editor,
         fields: editorFields,
-        functionDefinitions,
-        keywordDefinitions,
       }).replaceFromOffset,
       getFieldNodeAttributes,
     });
@@ -287,7 +258,10 @@ export const ValidationRuleExpressionEditor = ({
     return true;
   };
 
-  const compilationResult = compileExpression({ expression: value, fields });
+  const compilationResult = compileValidationRuleExpression({
+    expression: value,
+    fields,
+  });
   const errorMessage =
     value.trim().length > 0 && !compilationResult.isValid
       ? getValidationRuleErrorMessage(compilationResult)
@@ -295,34 +269,26 @@ export const ValidationRuleExpressionEditor = ({
 
   return (
     <>
-      <StyledEditorSection hasError={isDefined(errorMessage)}>
+      <Card.Content divider>
         <Field.Root>
-          <StyledEditor>
+          <StyledEditor hasError={isDefined(errorMessage)}>
             <EditorContent editor={editor} />
             <StyledAskAiButtonContainer>
               <SettingsValidationRuleAskAiButton />
             </StyledAskAiButtonContainer>
           </StyledEditor>
           {isDefined(errorMessage) && (
-            <StyledEditorMessage>
-              <Field.Error match role="alert">
-                {errorMessage}
-              </Field.Error>
-            </StyledEditorMessage>
-          )}
-          {!isDefined(errorMessage) && isNonEmptyString(hint) && (
-            <StyledEditorMessage>
-              <Field.Description>{hint}</Field.Description>
-            </StyledEditorMessage>
+            <Field.Error match role="alert">
+              {errorMessage}
+            </Field.Error>
           )}
         </Field.Root>
-      </StyledEditorSection>
+      </Card.Content>
       <SettingsValidationRuleHelperPanel
         items={helperContext.items}
         highlightedIndex={highlightedIndex}
         isFocused={isHelperFocused}
         editorFields={editorFields}
-        shouldShowValidationRuleGuidance={shouldShowValidationRuleGuidance}
         onHighlight={setHighlightedIndex}
         onSelect={insertHelperItem}
       />

@@ -56,7 +56,7 @@ describe('Attaching a conversation to a record from a chat turn', () => {
     message = await chat.addMessage({
       workspaceId,
       threadId,
-      workspaceMemberId,
+      userWorkspaceId,
       uiMessage: {
         role: AgentMessageRole.USER,
         parts: [{ type: 'text', text: 'Prepare the renewal call' }],
@@ -98,8 +98,8 @@ describe('Attaching a conversation to a record from a chat turn', () => {
   const listConversationIdsAttachedTo = async (recordId: string) => {
     const response = await makeGraphqlApiRequest(
       findManyOperationFactory({
-        objectMetadataSingularName: 'inboxThreadTarget',
-        objectMetadataPluralName: 'inboxThreadTargets',
+        objectMetadataSingularName: 'agentChatThreadTarget',
+        objectMetadataPluralName: 'agentChatThreadTargets',
         gqlFields: 'id threadId',
         filter: { targetCompanyId: { eq: recordId } },
       }),
@@ -107,7 +107,7 @@ describe('Attaching a conversation to a record from a chat turn', () => {
 
     expect(response.body.errors).toBeUndefined();
 
-    return response.body.data.inboxThreadTargets.edges.map(
+    return response.body.data.agentChatThreadTargets.edges.map(
       ({ node }: { node: { threadId: string } }) => node.threadId,
     );
   };

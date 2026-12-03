@@ -1,21 +1,18 @@
 import { useLingui } from '@lingui/react/macro';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { type ProposedToolCall } from 'twenty-shared/ai';
 import { isDefined } from 'twenty-shared/utils';
-import { IconTool } from 'twenty-ui/icon';
-import { useIcons } from 'twenty-ui/icon/provider';
+import { IconCheck, IconX } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { type JsonValue } from 'type-fest';
 
-import { ACTION_TOOL_APPROVE_LABELS } from '@/ai/constants/ActionToolApproveLabels';
+import { AiChatToolFrontComponent } from '@/ai-chat/tool-calls/components/AiChatToolFrontComponent';
+import { AiChatToolCallApprovalArgumentsEditor } from '@/ai-chat/tool-calls/components/AiChatToolCallApprovalArgumentsEditor';
 import { AiChatToolCallApprovalCardLayout } from '@/ai-chat/tool-calls/components/AiChatToolCallApprovalCardLayout';
-import { AiChatToolCallApprovalGenericArguments } from '@/ai-chat/tool-calls/components/AiChatToolCallApprovalGenericArguments';
 import { AiChatToolCallApprovalRecord } from '@/ai-chat/tool-calls/components/AiChatToolCallApprovalRecord';
-import { AiChatToolCallApprovalRecordChanges } from '@/ai-chat/tool-calls/components/AiChatToolCallApprovalRecordChanges';
-import { AiChatToolCallApprovalRecordCreateFields } from '@/ai-chat/tool-calls/components/AiChatToolCallApprovalRecordCreateFields';
+import { AiChatToolCallApprovalRecordFields } from '@/ai-chat/tool-calls/components/AiChatToolCallApprovalRecordFields';
 import { useAnswerToolCallApproval } from '@/ai-chat/tool-calls/hooks/useAnswerToolCallApproval';
-import { useIsAnyRecordCreateFieldInputInError } from '@/ai-chat/tool-calls/hooks/useIsAnyRecordCreateFieldInputInError';
-import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
+import { useFrontComponentIdByToolName } from '@/ai-chat/tool-calls/hooks/useFrontComponentIdByToolName';
 
 type AiChatToolCallApprovalArgumentsCardProps = {
   toolCallId: string;
@@ -26,7 +23,7 @@ export const AiChatToolCallApprovalArgumentsCard = ({
   toolCallId,
   proposal,
 }: AiChatToolCallApprovalArgumentsCardProps) => {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const approval = useAnswerToolCallApproval({ toolCallId, proposal });
   const { pendingResponse, isAnswering, approve, reject } = approval;
 
@@ -37,23 +34,17 @@ export const AiChatToolCallApprovalArgumentsCard = ({
 
   const { template, objectNameSingular, recordId } = proposal;
 
-  const recordCreateFormInstanceId = useId();
+  const toolFrontComponentId = useFrontComponentIdByToolName().get(
+    proposal.toolName,
+  );
 
-  const isAnyRecordCreateFieldInputInError =
-    useIsAnyRecordCreateFieldInputInError({
-      formInstanceId: recordCreateFormInstanceId,
-      objectNameSingular,
-    });
-
-  const { getIcon } = useIcons();
-  const { objectMetadataItems } = useObjectMetadataItems();
-  const objectIconName = objectMetadataItems.find(
-    (objectMetadataItem) =>
-      objectMetadataItem.nameSingular === objectNameSingular,
-  )?.icon;
-  const TitleIcon = isDefined(objectIconName)
-    ? getIcon(objectIconName)
-    : IconTool;
+  const argumentsEditor = (
+    <AiChatToolCallApprovalArgumentsEditor
+      defaultArguments={toolArguments ?? proposal.arguments}
+      readonly={isAnswering}
+      onChange={setToolArguments}
+    />
+  );
 
   const handleRecordFieldChange = (fieldName: string, value: JsonValue) => {
     setToolArguments((previousArguments) => ({
@@ -62,127 +53,80 @@ export const AiChatToolCallApprovalArgumentsCard = ({
     }));
   };
 
-  const getHint = () => {
-    if (template === 'recordDelete') {
-      return t`It moves to Deleted, where you can restore it`;
-    }
-
-    if (template === 'generic') {
-      return proposal.summary;
-    }
-
-    return undefined;
-  };
-
-  // generic labels can be raw identifiers (MCP, app tools), so only known actions name the button
-  const actionToolApproveLabel =
-    template === 'generic'
-      ? ACTION_TOOL_APPROVE_LABELS[proposal.toolName]
-      : undefined;
-  const isActionNamed =
-    template !== 'generic' || isDefined(actionToolApproveLabel);
-
-  const getApproveLabel = () => {
-    if (isDefined(actionToolApproveLabel)) {
-      return i18n._(actionToolApproveLabel);
-    }
-
-    return isActionNamed ? proposal.toolLabel : t`Approve`;
-  };
-
-  const getRejectLabel = () => {
-    if (template === 'recordDelete') {
-      return t`Keep it`;
-    }
-
-    return isActionNamed ? t`Skip` : t`Reject`;
-  };
-
-  const isRecordUpdate =
-    template === 'recordUpdate' &&
-    isDefined(objectNameSingular) &&
-    isDefined(recordId);
   const hasRecordFields =
-    isDefined(objectNameSingular) &&
-    (template === 'recordCreate' ||
-      (template === 'recordUpdate' && !isRecordUpdate));
+    (template === 'recordCreate' || template === 'recordUpdate') &&
+    isDefined(objectNameSingular);
 
   return (
     <AiChatToolCallApprovalCardLayout
-      title={isRecordUpdate ? t`Update` : proposal.toolLabel}
-      record={isRecordUpdate ? { objectNameSingular, recordId } : undefined}
-      Icon={TitleIcon}
-      hint={getHint()}
+      title={proposal.toolLabel}
+      summary={proposal.summary}
+      approval={approval}
       actions={
         <>
           <Button
             size="sm"
+            variant="ghost"
+            startIcon={<IconX />}
             disabled={isAnswering}
             loading={pendingResponse?.decision === 'reject'}
             onClick={reject}
           >
-            {getRejectLabel()}
+            {t`Reject`}
           </Button>
           <Button
             size="sm"
             variant="solid"
-            color={template === 'recordDelete' ? 'danger' : 'accent'}
+            color="accent"
+            startIcon={<IconCheck />}
             disabled={isAnswering || !isDefined(toolArguments)}
             loading={pendingResponse?.decision === 'approve'}
             onClick={() => {
-              if (
-                hasRecordFields &&
-                isDefined(toolArguments) &&
-                isAnyRecordCreateFieldInputInError(toolArguments)
-              ) {
-                return;
-              }
-
               if (isDefined(toolArguments)) {
                 approve({ arguments: toolArguments });
               }
             }}
           >
-            {getApproveLabel()}
+            {t`Approve`}
           </Button>
         </>
       }
     >
-      {isRecordUpdate && (
-        <AiChatToolCallApprovalRecordChanges
-          toolCallId={toolCallId}
+      {isDefined(objectNameSingular) && isDefined(recordId) && (
+        <AiChatToolCallApprovalRecord
           objectNameSingular={objectNameSingular}
-          values={toolArguments ?? proposal.arguments}
-          currentValues={proposal.currentValues}
-          readonly={isAnswering}
-          onChange={handleRecordFieldChange}
+          recordId={recordId}
+          label={
+            template === 'recordDelete'
+              ? t`This record will be deleted:`
+              : t`Record:`
+          }
         />
       )}
-      {!isRecordUpdate &&
-        isDefined(objectNameSingular) &&
-        isDefined(recordId) && (
-          <AiChatToolCallApprovalRecord
-            objectNameSingular={objectNameSingular}
-            recordId={recordId}
-          />
-        )}
       {hasRecordFields && (
-        <AiChatToolCallApprovalRecordCreateFields
-          formInstanceId={recordCreateFormInstanceId}
+        <AiChatToolCallApprovalRecordFields
           objectNameSingular={objectNameSingular}
           values={toolArguments ?? proposal.arguments}
+          recordId={recordId}
           readonly={isAnswering}
           onChange={handleRecordFieldChange}
         />
       )}
-      {template === 'generic' && (
-        <AiChatToolCallApprovalGenericArguments
-          toolCallId={toolCallId}
-          toolName={proposal.toolName}
-          toolArguments={toolArguments ?? proposal.arguments}
-          status={isAnswering ? 'approval-responded' : 'approval-requested'}
-          readonly={isAnswering}
-          onArgumentsChange={setToolArguments}
+      {template === 'generic' &&
+        !isDefined(toolFrontComponentId) &&
+        argumentsEditor}
+      {template === 'generic' && isDefined(toolFrontComponentId) && (
+        <AiChatToolFrontComponent
+          frontComponentId={toolFrontComponentId}
+          toolCall={{
+            toolCallId,
+            toolName: proposal.toolName,
+            status: isAnswering ? 'approval-responded' : 'approval-requested',
+            input: toolArguments ?? proposal.arguments,
+          }}
+          onToolCallArgumentsChange={setToolArguments}
+          unavailableFallback={argumentsEditor}
+          errorFallback={argumentsEditor}
         />
       )}
     </AiChatToolCallApprovalCardLayout>

@@ -7,13 +7,11 @@ describe('buildLocalChildProcessNodeFlags', () => {
         readableDirectories: ['/execution', '/layers/deps', '/layers/sdk'],
         writableDirectory: '/execution/tmp',
         shouldAllowNetwork: false,
-        maxOldSpaceSizeMb: 512,
       }),
     ).toEqual([
       '--permission',
       '--allow-addons',
       '--disable-warning=SecurityWarning',
-      '--max-old-space-size=512',
       '--allow-fs-read=/execution',
       '--allow-fs-read=/layers/deps',
       '--allow-fs-read=/layers/sdk',
@@ -27,7 +25,6 @@ describe('buildLocalChildProcessNodeFlags', () => {
         readableDirectories: ['/execution'],
         writableDirectory: '/execution/tmp',
         shouldAllowNetwork: true,
-        maxOldSpaceSizeMb: 512,
       }),
     ).toContain('--allow-net');
   });

@@ -43,7 +43,6 @@ export const ManagedIframeSession = ({
   allowFullScreen,
   renderIframe,
   iframeElement,
-  enableButtonClassName,
   ownerId,
   ownerName,
   permission,
@@ -145,7 +144,6 @@ export const ManagedIframeSession = ({
         isDefined(anchorElement) && (
           <ManagedIframeEnableButton
             anchorElement={anchorElement}
-            className={enableButtonClassName}
             label={getEnableLabel(permission)}
             onClick={handleEnable}
           />

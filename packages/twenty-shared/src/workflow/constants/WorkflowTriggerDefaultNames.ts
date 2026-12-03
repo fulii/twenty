@@ -2,7 +2,6 @@
 export const WORKFLOW_TRIGGER_DEFAULT_NAMES = {
   CRON: 'On a schedule',
   WEBHOOK: 'Webhook',
-  APP_EVENT: 'App event',
   DATABASE_EVENT: {
     created: 'Record is created',
     updated: 'Record is updated',
