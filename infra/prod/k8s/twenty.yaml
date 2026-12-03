@@ -40,7 +40,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: postgres
-          image: docker.io/library/postgres:16.16-trixie@sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8
+          image: docker.io/library/postgres:16.16-trixie@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
           env:
             - {name: POSTGRES_DB, value: twenty}
             - {name: POSTGRES_USER, value: twenty}
@@ -177,7 +177,7 @@ spec:
       # The entrypoint's first psql exits the pod while Postgres still starts (after a reboot too).
       initContainers:
         - name: wait-for-db
-          image: docker.io/library/postgres:16.16-trixie@sha256:07abc3f43c9395b0bdbbab36bc25ddb0e8d83cd4fcafb5fb7d6abe14ff156dd8
+          image: docker.io/library/postgres:16.16-trixie@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
           command: [sh, -c, 'until pg_isready -h twenty-db -U twenty -d twenty; do echo "waiting for twenty-db"; sleep 2; done']
           resources:
             requests: {cpu: 10m, memory: 16Mi}
