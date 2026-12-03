@@ -70,7 +70,10 @@ export class LocalDriver implements LogicFunctionDriver {
       options.sdkClientArchiveService,
       options.workspaceCacheService,
     );
-    this.childProcessRunner = new LocalChildProcessRunnerService();
+    this.childProcessRunner = new LocalChildProcessRunnerService({
+      maxConcurrentExecutions: options.maxConcurrentExecutions,
+      maxOldSpaceSizeMb: options.maxOldSpaceSizeMb,
+    });
     this.prebuiltBundle = new LocalPrebuiltBundleService(
       options.cacheLockService,
       options.logicFunctionResourceService,
@@ -222,6 +225,8 @@ export class LocalDriver implements LogicFunctionDriver {
     return this.prebuiltBundle.getInstalledBundleChecksum(flatLogicFunction);
   }
 
+  async warmUp(): Promise<void> {}
+
   async execute({
     flatLogicFunction,
     flatApplication,
@@ -246,7 +251,6 @@ export class LocalDriver implements LogicFunctionDriver {
     await this.layerManager.ensureDepsLayer(flatApplication);
     await this.layerManager.ensureSdkLayer(flatApplication);
 
-    const startTime = Date.now();
     const temporaryDirManager = new TemporaryDirManager();
 
     try {
@@ -279,16 +283,24 @@ export class LocalDriver implements LogicFunctionDriver {
         handlerName: flatLogicFunction.handlerName,
       });
 
-      const { ok, result, errorType, error, stack, stdout, stderr } =
-        await this.childProcessRunner.runChildWithEnv({
-          runnerPath,
-          executionDirectory: sourceTemporaryDir,
-          flatApplication,
-          env: env ?? {},
-          payload,
-          context,
-          timeoutMs,
-        });
+      const {
+        ok,
+        result,
+        errorType,
+        error,
+        stack,
+        stdout,
+        stderr,
+        durationMs: duration,
+      } = await this.childProcessRunner.runChildWithEnv({
+        runnerPath,
+        executionDirectory: sourceTemporaryDir,
+        flatApplication,
+        env: env ?? {},
+        payload,
+        context,
+        timeoutMs,
+      });
 
       if (stdout) {
         logs +=
@@ -306,8 +318,6 @@ export class LocalDriver implements LogicFunctionDriver {
             .map((l) => `${new Date().toISOString()} ERROR ${l}`)
             .join('\n') + '\n';
       }
-
-      const duration = Date.now() - startTime;
 
       if (ok) {
         return {

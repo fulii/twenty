@@ -23,6 +23,7 @@ import { type FlatApplication } from 'src/engine/core-modules/application/types/
 import { buildApplicationLogoUrl } from 'src/engine/core-modules/application/utils/build-application-logo-url.util';
 import { canCallerReachApplication } from 'src/engine/core-modules/application/utils/can-caller-reach-application.util';
 import { DomainServerConfigService } from 'src/engine/core-modules/domain/domain-server-config/services/domain-server-config.service';
+import { WorkspaceDomainsService } from 'src/engine/core-modules/domain/workspace-domains/services/workspace-domains.service';
 import { ForbiddenError } from 'src/engine/core-modules/graphql/utils/graphql-errors.util';
 import { SdkClientChecksumsDTO } from 'src/engine/core-modules/sdk-client/dtos/sdk-client-checksums.dto';
 import { buildServedSdkClientCoreChecksum } from 'src/engine/core-modules/sdk-client/utils/build-served-sdk-client-core-checksum.util';
@@ -43,23 +44,24 @@ import { isPrivatableEntityVisibleToCaller } from 'src/engine/permissions/metada
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { ApplicationTargetGuard } from 'src/engine/guards/application-target.guard';
 import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
+import { type AccessPolicy } from 'src/engine/guards/types/access-policy.type';
+import { NoPermissionGuard } from 'src/engine/guards/no-permission.guard';
 
-@UseGuards(
-  AccessPolicyGuard({
-    authPrincipals: {
-      userSession: {
-        standard: true,
-        impersonated: true,
-        playground: true,
-        workspaceAgnostic: false,
-      },
-      apiKey: true,
-      oauthClient: true,
-      application: true,
+const APPLICATION_READ_ACCESS_POLICY: AccessPolicy = {
+  authPrincipals: {
+    userSession: {
+      standard: true,
+      impersonated: true,
+      playground: true,
+      workspaceAgnostic: false,
     },
-    requiredPermissionFlags: [],
-  }),
-)
+    apiKey: true,
+    oauthClient: true,
+    application: true,
+  },
+  requiredPermissionFlags: [],
+};
+
 @MetadataResolver(() => ApplicationDTO)
 @UseFilters(ApplicationExceptionFilter)
 export class ApplicationResolver {
@@ -71,10 +73,14 @@ export class ApplicationResolver {
     private readonly applicationContentService: ApplicationContentService,
     private readonly applicationGrantRoleLookupService: ApplicationGrantRoleLookupService,
     private readonly domainServerConfigService: DomainServerConfigService,
+    private readonly workspaceDomainsService: WorkspaceDomainsService,
   ) {}
 
   @Query(() => SdkClientChecksumsDTO, { nullable: true })
-  @UseGuards(ApplicationTargetGuard)
+  @UseGuards(
+    AccessPolicyGuard(APPLICATION_READ_ACCESS_POLICY),
+    ApplicationTargetGuard,
+  )
   async applicationSdkClientChecksums(
     @ApplicationTargetArg(
       'applicationId',
@@ -105,7 +111,10 @@ export class ApplicationResolver {
   // temporarily stopped and behaving in a degraded way. Kept as a dedicated
   // query so listing applications does not trigger one Redis read per app.
   @Query(() => Boolean)
-  @UseGuards(ApplicationTargetGuard)
+  @UseGuards(
+    AccessPolicyGuard(APPLICATION_READ_ACCESS_POLICY),
+    ApplicationTargetGuard,
+  )
   async isApplicationStopped(
     @ApplicationTargetArg('applicationUniversalIdentifier', {
       kind: 'applicationUniversalIdentifier',
@@ -119,6 +128,33 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => String, { nullable: true })
+  @UseGuards(NoPermissionGuard)
+  async functionsBaseUrl(
+    @Parent() application: ApplicationDTO,
+    @AuthWorkspace() workspace: WorkspaceEntity,
+  ): Promise<string | null> {
+    const { flatApplicationMaps } =
+      await this.workspaceCacheService.getOrRecompute(workspace.id, [
+        'flatApplicationMaps',
+      ]);
+
+    const flatApplication = flatApplicationMaps.byId[application.id];
+
+    if (!isDefined(flatApplication)) {
+      return null;
+    }
+
+    const functionsBaseUrl =
+      await this.workspaceDomainsService.buildApplicationFunctionsBaseUrl({
+        workspace,
+        flatApplication,
+      });
+
+    return functionsBaseUrl ?? null;
+  }
+
+  @ResolveField(() => String, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   logoUrl(
     @Parent()
     application: Pick<ApplicationDTO, 'id' | 'logo' | 'universalIdentifier'>,
@@ -137,6 +173,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => String, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   description(
     @Parent()
     application: Pick<ApplicationDTO, 'description' | 'universalIdentifier'>,
@@ -150,6 +187,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => UUIDScalarType, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   async grantRoleId(
     @Parent() application: Pick<ApplicationDTO, 'id'>,
     @AuthWorkspace() { id: workspaceId }: Pick<WorkspaceEntity, 'id'>,
@@ -176,6 +214,7 @@ export class ApplicationResolver {
     nullable: true,
     deprecationReason: 'Use requestedRoleId instead',
   })
+  @UseGuards(NoPermissionGuard)
   defaultRoleId(
     @Parent() application: Pick<ApplicationDTO, 'requestedRoleId'>,
   ): string | null {
@@ -183,6 +222,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => Boolean)
+  @UseGuards(NoPermissionGuard)
   runHealthCheckOnUserPreferences(
     @Parent()
     application: Partial<
@@ -198,6 +238,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => Boolean)
+  @UseGuards(NoPermissionGuard)
   isUninstallBlockedByOtherWorkspaceInstallations(
     @Parent()
     application: Pick<ApplicationDTO, 'id' | 'applicationRegistrationId'>,
@@ -213,6 +254,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => [AgentDTO])
+  @UseGuards(NoPermissionGuard)
   async agents(
     @Parent() application: Pick<ApplicationDTO, 'id'>,
     @AuthWorkspace()
@@ -243,6 +285,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => [FrontComponentDTO])
+  @UseGuards(NoPermissionGuard)
   frontComponents(
     @Parent() application: Pick<ApplicationDTO, 'id'>,
     @AuthWorkspace()
@@ -269,6 +312,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => [CommandMenuItemDTO])
+  @UseGuards(NoPermissionGuard)
   commandMenuItems(
     @Parent() application: Pick<ApplicationDTO, 'id'>,
     @AuthWorkspace()
@@ -295,6 +339,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => [SettingsMenuItemDTO], { nullable: true })
+  @UseGuards(NoPermissionGuard)
   settingsMenuItems(
     @Parent() application: Pick<ApplicationDTO, 'id'>,
     @AuthWorkspace()
@@ -321,6 +366,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => [LogicFunctionDTO])
+  @UseGuards(NoPermissionGuard)
   logicFunctions(
     @Parent() application: Pick<ApplicationDTO, 'id'>,
     @AuthWorkspace()
@@ -347,6 +393,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => [ObjectMetadataDTO])
+  @UseGuards(NoPermissionGuard)
   objects(
     @Parent() application: Pick<ApplicationDTO, 'id'>,
     @AuthWorkspace()
@@ -373,6 +420,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => ApplicationContentDTO, { nullable: true })
+  @UseGuards(NoPermissionGuard)
   async content(
     @Parent()
     application: Pick<ApplicationDTO, 'id' | 'applicationRegistrationId'>,
@@ -403,6 +451,7 @@ export class ApplicationResolver {
   }
 
   @ResolveField(() => [ApplicationVariableEntityDTO])
+  @UseGuards(NoPermissionGuard)
   applicationVariables(
     @Parent() application: Pick<ApplicationDTO, 'id'>,
     @AuthWorkspace() workspace: WorkspaceEntity,

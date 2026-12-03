@@ -11,6 +11,7 @@ import { styled } from '@linaria/react';
 import { useContext } from 'react';
 import { NavigationMenuItemType } from 'twenty-shared/types';
 import { themeCssVariables } from 'twenty-ui/theme';
+import { type NavigationMenuItem } from '~/generated-metadata/graphql';
 
 import { NavigationMenuItemDragContext } from '@/navigation-menu-item/common/contexts/NavigationMenuItemDragContext';
 import { getNavigationMenuItemListDroppableId } from '@/navigation-menu-item/common/utils/getNavigationMenuItemListDroppableId';
@@ -20,19 +21,23 @@ import type { NavigationMenuItemSectionListDndKitProps } from '@/navigation-menu
 import { WorkspaceSectionAddMenuItemButton } from '@/navigation-menu-item/edit/components/WorkspaceSectionAddMenuItemButton';
 import { useNavigationMenuItemsData } from '@/navigation-menu-item/display/hooks/useNavigationMenuItemsData';
 
-type WorkspaceSectionListDndKitProps = NavigationMenuItemSectionListDndKitProps;
+type WorkspaceSectionListDndKitProps =
+  NavigationMenuItemSectionListDndKitProps & {
+    hasAddItemRow?: boolean;
+  };
 
 const StyledList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${themeCssVariables.betweenSiblingsGap};
-  padding-top: ${themeCssVariables.betweenSiblingsGap};
 `;
 
-const StyledListItemRow = styled.div`
+const StyledListItemRow = styled.div<{ isSeparatedFromPreviousRow: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 0;
+  padding-top: ${({ isSeparatedFromPreviousRow }) =>
+    isSeparatedFromPreviousRow
+      ? themeCssVariables.spacing[3]
+      : themeCssVariables.betweenSiblingsGap};
 `;
 
 export const WorkspaceSectionListDndKit = ({
@@ -42,6 +47,8 @@ export const WorkspaceSectionListDndKit = ({
   folderChildrenById,
   onNavigationMenuItemClick,
   onActiveObjectMetadataItemClick,
+  renderSection,
+  hasAddItemRow = true,
 }: WorkspaceSectionListDndKitProps) => {
   const isLayoutCustomizationModeEnabled = useAtomStateValue(
     isLayoutCustomizationModeEnabledState,
@@ -51,17 +58,53 @@ export const WorkspaceSectionListDndKit = ({
   const folderCount = filteredItems.filter(
     (item) => item.type === NavigationMenuItemType.FOLDER,
   ).length;
-  const isAddMenuItemButtonVisible = isLayoutCustomizationModeEnabled;
+  const isAddMenuItemButtonVisible =
+    isLayoutCustomizationModeEnabled && hasAddItemRow;
   const { workspaceNavigationMenuItems } = useNavigationMenuItemsData();
   const orphanAppendDndIndex = filteredItems.length;
   const listDroppableId = getNavigationMenuItemListDroppableId({
     parentId: containerId,
     navigationMenuItemSection: 'workspace',
   });
+  const isRenderedAsSection = (item: NavigationMenuItem) =>
+    item.type === NavigationMenuItemType.SECTION && isDefined(renderSection);
+
+  const renderListEntry = ({
+    item,
+    index,
+  }: {
+    item: NavigationMenuItem;
+    index: number;
+  }) => {
+    if (isRenderedAsSection(item)) {
+      return renderSection?.(item);
+    }
+
+    return (
+      <NavigationMenuItemDisplay
+        item={item}
+        editModeProps={getEditModeProps(item)}
+        isDragging={isDragging}
+        folderChildrenById={folderChildrenById}
+        folderCount={folderCount}
+        onNavigationMenuItemClick={onNavigationMenuItemClick}
+        onActiveObjectMetadataItemClick={onActiveObjectMetadataItemClick}
+        orphanIndex={index}
+      />
+    );
+  };
+
   return (
     <StyledList>
       {filteredItems.map((item, index) => (
-        <StyledListItemRow key={item.id}>
+        <StyledListItemRow
+          key={item.id}
+          isSeparatedFromPreviousRow={
+            index > 0 &&
+            (isRenderedAsSection(item) ||
+              isRenderedAsSection(filteredItems[index - 1]))
+          }
+        >
           <NavigationMenuItemOrphanDropTarget
             index={index}
             compact
@@ -76,47 +119,40 @@ export const WorkspaceSectionListDndKit = ({
               !isLayoutCustomizationModeEnabled || workspaceDropDisabled
             }
           >
-            <NavigationMenuItemDisplay
-              item={item}
-              editModeProps={getEditModeProps(item)}
-              isDragging={isDragging}
-              folderChildrenById={folderChildrenById}
-              folderCount={folderCount}
-              onNavigationMenuItemClick={onNavigationMenuItemClick}
-              onActiveObjectMetadataItemClick={onActiveObjectMetadataItemClick}
-              orphanIndex={index}
-            />
+            {renderListEntry({ item, index })}
           </NavigationMenuItemSortableItem>
         </StyledListItemRow>
       ))}
-      <NavigationMenuItemDroppableSlot
-        droppableId={listDroppableId}
-        index={orphanAppendDndIndex}
-        disabled={workspaceDropDisabled}
-        collisionPriority={FOLDER_HEADER_SLOT_COLLISION_PRIORITY}
-      >
-        <NavigationMenuItemOrphanDropTarget
-          index={orphanAppendDndIndex}
-          compact
-          highlightPosition="top"
+      <StyledListItemRow isSeparatedFromPreviousRow={false}>
+        <NavigationMenuItemDroppableSlot
           droppableId={listDroppableId}
-          parentId={containerId ?? null}
-        />
-        {isAddMenuItemButtonVisible && (
-          <WorkspaceSectionAddMenuItemButton
-            container={
-              isDefined(containerId)
-                ? {
-                    id: containerId,
-                    itemCount: workspaceNavigationMenuItems.filter(
-                      (item) => item.parentId === containerId,
-                    ).length,
-                  }
-                : undefined
-            }
+          index={orphanAppendDndIndex}
+          disabled={workspaceDropDisabled}
+          collisionPriority={FOLDER_HEADER_SLOT_COLLISION_PRIORITY}
+        >
+          <NavigationMenuItemOrphanDropTarget
+            index={orphanAppendDndIndex}
+            compact
+            highlightPosition="top"
+            droppableId={listDroppableId}
+            parentId={containerId ?? null}
           />
-        )}
-      </NavigationMenuItemDroppableSlot>
+          {isAddMenuItemButtonVisible && (
+            <WorkspaceSectionAddMenuItemButton
+              container={
+                isDefined(containerId)
+                  ? {
+                      id: containerId,
+                      itemCount: workspaceNavigationMenuItems.filter(
+                        (item) => item.parentId === containerId,
+                      ).length,
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </NavigationMenuItemDroppableSlot>
+      </StyledListItemRow>
     </StyledList>
   );
 };

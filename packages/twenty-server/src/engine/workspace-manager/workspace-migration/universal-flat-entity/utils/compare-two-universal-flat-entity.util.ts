@@ -12,6 +12,9 @@ const SERVER_MANAGED_PROPERTIES = new Set([
   'createdAt',
   'updatedAt',
   'isSystemSideEffect',
+  'createdByUserWorkspaceId',
+  'deletedAt',
+  'runtime',
 ]);
 
 type CompareTwoUniversalFlatEntityArgs<T extends AllMetadataName> = FromTo<
