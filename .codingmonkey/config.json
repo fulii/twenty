@@ -13,7 +13,7 @@
       "url": "https://fam.fuli.dev/twenty",
       "deploy": {
         "script": "infra/prod/deploy.sh",
-        "timeoutMs": 5400000,
+        "timeoutMs": 7200000,
         "lane": "light"
       },
       "validate": [
@@ -28,6 +28,7 @@
   },
   "toolchain": [
     "kubectl",
+    "ssh",
     "git",
     "curl",
     "node",

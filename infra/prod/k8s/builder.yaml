@@ -1,6 +1,7 @@
-# A rootless BuildKit that deploy.sh starts for the one build of a commit and
-# removes again. The build runs in this namespace, out of its quota; its cache
-# goes with the pod.
+# A rootless BuildKit that deploy.sh starts for the builds of a commit (zombie's
+# image, oci-arm's cross-built one, the backup's) and removes again. They run in
+# this namespace, out of its quota; their shared cache goes with the pod. A
+# stage for another platform runs under the image's own QEMU (buildkit-qemu-*).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -21,9 +22,9 @@ metadata:
     app.kubernetes.io/name: builder
 spec:
   restartPolicy: Never
-  # Two build attempts and the streaming of the context; a stopped deploy
-  # cannot remove the pod, this does.
-  activeDeadlineSeconds: 5400
+  # Each build's two attempts and the streaming of the context; a stopped
+  # deploy cannot remove the pod, this does.
+  activeDeadlineSeconds: 7200
   automountServiceAccountToken: false
   enableServiceLinks: false
   containers:
