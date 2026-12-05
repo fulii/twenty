@@ -56,6 +56,8 @@ if zombie_live; then
   roll 900 twenty-server twenty-worker
   echo "ok    $(image) is live on zombie"
   zombie_image=$(image)
+  # Here and not only at the end: a failure on oci-arm must not stop zombie's pruning.
+  prune_images "$CM_SHA" || echo "Not every image beyond the newest three was removed." >&2
 else
   # Zombie keeps its last image and its data as the way back: nothing here
   # touches it, and its image is never pruned.
@@ -82,17 +84,16 @@ else
   build "$CM_SHA" "$(arm_image)" linux/arm64
 fi
 backup_image=$CM_CLUSTER_REGISTRY/twenty-backup:$(backup_tag "$CM_SHA")
-if inside curl -fsS --max-time 30 -o /dev/null \
-  -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
-  "http://${CM_CLUSTER_REGISTRY%%/*}/v2/${CM_CLUSTER_REGISTRY#*/}/twenty-backup/manifests/$(backup_tag "$CM_SHA")"; then
+if registry_has "$backup_image"; then
   echo "ok    the registry has $backup_image"
 else
   build_backup "$CM_SHA" "$backup_image"
 fi
+# A fresh builder streams the images: the builds' one may be near its deadline.
 pod_down builder
-
 ship_image "$(arm_image)" "twenty:$CM_SHA"
 ship_image "$backup_image" "twenty-backup:$(backup_tag "$CM_SHA")"
+pod_down builder
 
 # The stack's directories, 0700.
 host_script "$dir" <<'SCRIPT'

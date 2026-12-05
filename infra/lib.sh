@@ -309,27 +309,45 @@ backup_tag() {
   git -C "$infra/.." rev-parse --short=12 "$1:infra/prod/oci-arm/backup.Dockerfile"
 }
 
-# Puts an image of the cluster's registry onto oci-arm as <name>, unless it is
-# there. oci-arm's Docker pulls from its own loopback, which an SSH remote
-# forward of this run joins to the registry: the registry is never exposed,
-# and Docker takes a registry on 127.0.0.0/8 over plain HTTP. sshd binds the
-# forward before it runs the command.
+# Whether the registry has <image>, asked from the namespace, where it answers.
+#   registry_has <image>
+registry_has() {
+  local path=${1#*/}
+  inside curl -fsS --max-time 30 -o /dev/null \
+    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "http://${1%%/*}/v2/${path%:*}/manifests/${path##*:}"
+}
+
+# Puts a linux/arm64 image of the cluster's registry onto oci-arm as <name>,
+# unless it is there: the builder pulls it (a Dockerfile of one FROM) and
+# streams it to oci-arm's `docker load`. Neither this run nor oci-arm needs
+# to reach the registry.
 #   ship_image <image> <name>
 ship_image() {
-  local ref=$1 name=$2 port remote try
+  local ref=$1 name=$2 try
   if on_host "sudo -n docker image inspect $name >/dev/null 2>&1"; then
     echo "ok    oci-arm has $name"
     return 0
   fi
+  registry_has "$ref" || {
+    echo "FAIL  the registry does not answer for $ref from the namespace: nothing to put onto oci-arm" >&2
+    return 1
+  }
+  [[ " $started " == *" builder "* ]] || pod_up builder || return 1
   for try in 1 2 3; do
-    port=$((20000 + RANDOM % 20000))
-    remote=127.0.0.1:$port/${ref#*/}
-    if ssh "${ssh_opts[@]}" -o ExitOnForwardFailure=yes -R "127.0.0.1:$port:${ref%%/*}" "$ssh_user@$ssh_host" \
-      "sudo -n docker pull --quiet $remote >/dev/null && sudo -n docker tag $remote $name && sudo -n docker rmi $remote >/dev/null"; then
-      echo "ok    oci-arm pulled $name"
+    if k exec builder -- sh -c '
+      set -eu
+      context=$(mktemp -d)
+      trap "rm -rf \"$context\"" EXIT
+      printf "FROM %s\n" "$1" >"$context/Dockerfile"
+      timeout 1800 buildctl build --progress=plain --frontend dockerfile.v0 \
+        --local context="$context" --local dockerfile="$context" --opt platform=linux/arm64 \
+        --output type=docker,name="$2",dest=-' ship "$ref" "$name" |
+      on_host "sudo -n docker load --quiet >/dev/null && sudo -n docker image inspect $name >/dev/null"; then
+      echo "ok    oci-arm loaded $name"
       return 0
     fi
-    echo "Pulling $ref onto oci-arm failed (attempt $try of 3)." >&2
+    echo "Putting $ref onto oci-arm failed (attempt $try of 3)." >&2
     sleep 5
   done
   return 1

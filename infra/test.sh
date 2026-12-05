@@ -238,6 +238,47 @@ check prune '
   : >"$FAKE/deleted"
   ! prune_images "$(c 9)" && [[ ! -s $FAKE/deleted ]]'
 
+# Zombie's images are pruned as soon as its release is live, before anything
+# on oci-arm can stop the run.
+check prune-before-oci-arm '
+  deploy=$infra/prod/deploy.sh
+  first_prune=$(grep -n "^ *prune_images " "$deploy" | head -n 1 | cut -d: -f1)
+  oci_arm=$(grep -n "^need SSH_PRIVATE_KEY" "$deploy" | cut -d: -f1)
+  live=$(grep -n "is live on zombie" "$deploy" | cut -d: -f1)
+  [[ -n $first_prune && -n $oci_arm && $live -lt $first_prune && $first_prune -lt $oci_arm ]]'
+
+# An image reaches oci-arm from the builder, streamed into docker load: neither
+# this run nor oci-arm asks the registry, and a registry that does not answer
+# stops it before anything is streamed.
+mkdir "$work/ship" "$work/ship-no-registry"
+ship_fakes='
+  started=" builder"
+  sleep() { :; }
+  on_host() {
+    echo "on_host $*" >>"$FAKE/calls"
+    case "$*" in
+      *"docker image inspect twenty:abc >/dev/null 2>&1") return 1 ;;
+      *"docker load"*) [[ $(cat) == "image of registry.invalid/x/twenty:abc-arm64 as twenty:abc" ]] ;;
+    esac
+  }
+  k() {
+    echo "k $*" >>"$FAKE/calls"
+    [[ $1 == exec && $2 == builder ]] && printf "image of %s as %s" "${*: -2:1}" "${*: -1}"
+  }
+  inside() { echo "inside $*" >>"$FAKE/calls"; [[ ! -f $FAKE/no-registry ]]; }
+  ssh() { echo "ssh $*" >>"$FAKE/calls"; return 1; }
+  : >"$FAKE/calls"'
+touch "$work/ship-no-registry/no-registry"
+check ship "$ship_fakes"'
+  ship_image registry.invalid/x/twenty:abc-arm64 twenty:abc
+  grep -q "^inside curl .*http://registry.invalid/v2/x/twenty/manifests/abc-arm64$" "$FAKE/calls"
+  grep -q "^k exec builder " "$FAKE/calls" && grep -Fq -- "--opt platform=linux/arm64" "$FAKE/calls"
+  ! grep -q "^ssh " "$FAKE/calls"'
+check ship-no-registry "$ship_fakes"'
+  ! ship_image registry.invalid/x/twenty:abc-arm64 twenty:abc 2>"$FAKE/err"
+  grep -Fq "the registry does not answer for registry.invalid/x/twenty:abc-arm64" "$FAKE/err"
+  ! grep -q "^k exec builder" "$FAKE/calls"'
+
 # A signed-in read against a fake Twenty that answers as the real one would,
 # and checks what it is sent. Credentials never reach a command line.
 cat >"$work/bin/curl" <<'FAKE'

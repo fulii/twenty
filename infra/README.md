@@ -23,7 +23,7 @@ it is, its last image and its data the way back.
 | `prod/oci-arm/` | `host.env` (the host, its pinned key, where Twenty listens), `compose.yaml` (the stack), `backup.sh` and `backup.Dockerfile` (the daily backup) |
 | `prod/cutover.sh` | The cutover's steps and the way back (Cutover) |
 | `prod/restore-test.sh` | Restores a backup from Google Drive into a scratch Postgres on oci-arm (Backups) |
-| `test.sh` | Tests `lib.sh` against fakes: the rollout wait, which side serves, the stack's `.env`, the registry's pruning, the signed-in read; the `infra` check runs it |
+| `test.sh` | Tests `lib.sh` against fakes: the rollout wait, which side serves, the stack's `.env`, the registry's pruning, how an image reaches oci-arm, the signed-in read; the `infra` check runs it |
 
 ## What a step is handed
 
@@ -68,8 +68,8 @@ back to the dump: scale `twenty-server` and `twenty-worker` to 0, then
 ## oci-arm
 
 `ubuntu@10.99.99.2` over WireGuard (aarch64; it also runs Zitadel and
-Vaultwarden). Needs Docker Engine with Compose v2, `sudo -n` for that user and
-SSH forwarding (on by default). `/srv/twenty` (0700, root): `compose.yaml`,
+Vaultwarden). Needs Docker Engine with Compose v2, `sudo -n` for that user.
+`/srv/twenty` (0700, root): `compose.yaml`,
 `backup.sh`, `.env`, `ai.env`, `rclone.conf` (0600, from the secrets above),
 `postgres/` (data), `storage/` (attachments), `backups/` (the daily dumps),
 `before/` (the dump under the image before each new one, the newest three).
@@ -80,9 +80,10 @@ SSH forwarding (on by default). `/srv/twenty` (0700, root): `compose.yaml`,
   install fetches the target's native packages (`supportedArchitectures`; no
   install script runs, `enableScripts: false`). Only the runtime stage's few
   `RUN`s go through QEMU, which BuildKit's image carries. While zombie serves,
-  that build reuses the cache of zombie's, minutes after it. oci-arm's Docker
-  pulls the image from its own `127.0.0.1:<port>`, which the deploy's SSH
-  remote forward joins to the cluster's registry; it keeps the newest three.
+  that build reuses the cache of zombie's, minutes after it. The builder pod
+  pulls the image from the cluster's registry and streams it over SSH into
+  oci-arm's `docker load`, so neither the deploy runner nor oci-arm reaches
+  the registry; oci-arm keeps the newest three.
 - **Listening.** Only the server is published, on `10.99.99.2:13000`
   (`host.env`, `listen`); Postgres and Redis are on the stack's network alone.
   validate.sh checks both, and asks Twenty at that address the way famiglia does.
