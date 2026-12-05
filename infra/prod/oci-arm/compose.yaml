@@ -1,0 +1,131 @@
+# prod's Twenty on oci-arm, as infra/prod/k8s/twenty.yaml runs it on zombie, and
+# its daily backup. deploy.sh writes it with .env into /srv/twenty and runs it
+# there. Only the server is published, on the WireGuard address famiglia proxies
+# to. Both images are cross-built on zombie and pulled (infra/README.md), so
+# `pull_policy: never` keeps compose from looking elsewhere.
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+x-twenty-env: &twenty-env
+  NODE_PORT: "3000"
+  SERVER_URL: https://fam.fuli.dev/twenty
+  SERVER_INTERNAL_URL: http://server:3000/twenty
+  AUTH_GOOGLE_ENABLED: ${AUTH_GOOGLE_ENABLED:?}
+  AUTH_PASSWORD_ENABLED: ${AUTH_PASSWORD_ENABLED:?}
+  AUTH_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  AUTH_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  AUTH_GOOGLE_CALLBACK_URL: https://fam.fuli.dev/twenty/auth/google/redirect
+  AUTH_GOOGLE_APIS_CALLBACK_URL: https://fam.fuli.dev/twenty/auth/google-apis/get-access-token
+  MESSAGING_PROVIDER_GMAIL_ENABLED: ${GMAIL_ENABLED:?}
+  CALENDAR_PROVIDER_GOOGLE_ENABLED: ${AUTH_GOOGLE_ENABLED}
+  REDIS_URL: redis://redis:6379
+  STORAGE_TYPE: local
+  PG_DATABASE_URL: postgres://twenty:${DB_PASSWORD:?}@db:5432/twenty
+  # Also the at-rest encryption key: the same as zombie's, or restored data is unreadable.
+  APP_SECRET: ${APP_SECRET:?}
+
+services:
+  db:
+    image: docker.io/library/postgres:16.16-trixie@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: twenty
+      POSTGRES_USER: twenty
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, twenty, -d, twenty]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 1g
+    <<: *logging
+
+  # Cache and job queues: queued jobs must never be evicted (Twenty's compose file).
+  redis:
+    image: docker.io/library/redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    restart: unless-stopped
+    command: [redis-server, --maxmemory, 200mb, --maxmemory-policy, noeviction]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 256m
+    <<: *logging
+
+  server:
+    image: ${TWENTY_IMAGE:?}
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      <<: *twenty-env
+      # famiglia's X-Famiglia-Key: with it, X-Famiglia-User signs the person in.
+      AUTH_TRUSTED_PROXY_SECRET: ${TRUSTED_PROXY_SECRET:?}
+    # ANTHROPIC_API_KEY only when set: Twenty treats an empty key as a configured one.
+    env_file: ./ai.env
+    ports:
+      - ${TWENTY_LISTEN:?}:3000
+    volumes:
+      - ./storage:/app/packages/twenty-server/.local-storage
+    # The entrypoint creates the schema or upgrades it before the server listens.
+    healthcheck:
+      test: [CMD, curl, -fsS, -o, /dev/null, http://localhost:3000/healthz]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 600s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 2g
+    <<: *logging
+
+  worker:
+    image: ${TWENTY_IMAGE}
+    pull_policy: never
+    restart: unless-stopped
+    command: [yarn, worker:prod]
+    environment:
+      <<: *twenty-env
+      DISABLE_DB_MIGRATIONS: "true"
+      DISABLE_CRON_JOBS_REGISTRATION: "true"
+    env_file: ./ai.env
+    volumes:
+      - ./storage:/app/packages/twenty-server/.local-storage
+    depends_on:
+      server:
+        condition: service_healthy
+    mem_limit: 2g
+    <<: *logging
+
+  # The daily dump, age-encrypted to Google Drive: backup.sh.
+  backup:
+    image: ${TWENTY_BACKUP_IMAGE:?}
+    pull_policy: never
+    restart: unless-stopped
+    entrypoint: [sh, /backup.sh]
+    environment:
+      PGHOST: db
+      PGDATABASE: twenty
+      PGUSER: twenty
+      PGPASSWORD: ${DB_PASSWORD}
+      AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:?}
+      RCLONE_CONFIG: /rclone.conf
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./rclone.conf:/rclone.conf:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 512m
+    <<: *logging

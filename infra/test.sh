@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# lib.sh's roll against a fake kubectl, asking no cluster.
+# lib.sh against fakes of kubectl, the registry and Twenty, asking no cluster
+# and no host.
 set -euo pipefail
 infra=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
@@ -165,4 +166,164 @@ deployment twenty-server 3 2 1
 pod twenty-server old 5 CrashLoopBackOff
 expect 0 10 'deployment "twenty-server" successfully rolled out'
 
-((failures == 0)) || { echo "$failures of roll's tests failed" >&2; exit 1; }
+
+# ---- oci-arm and the cutover -------------------------------------------------
+
+# check <name> <bash run with lib.sh sourced, the fakes first on PATH>
+check() {
+  local name=$1 output=$work/$1.output
+  if FAKE=$work/$1 PATH="$work/bin:$PATH" CM_CLUSTER_NAMESPACE=test bash -c 'set -euo pipefail; . "$1/lib.sh"; eval "$2"' check "$infra" "$2" >"$output" 2>&1; then
+    echo "ok    $name"
+  else
+    failures=$((failures + 1))
+    echo "FAIL  $name" >&2
+    sed 's/^/      /' "$output" >&2
+  fi
+}
+
+# Zombie serves prod until its server is at zero replicas; a cluster that does
+# not answer stops the run rather than guessing.
+cat >"$work/bin/kubectl" <<'FAKE'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $1 != --namespace ]] || shift 2
+[[ -f $FAKE/replicas ]] || { echo "The connection to the server was refused" >&2; exit 1; }
+cat "$FAKE/replicas"
+FAKE
+mkdir "$work/live" "$work/standby" "$work/first" "$work/no-cluster"
+echo 1 >"$work/live/replicas"
+echo 0 >"$work/standby/replicas"
+: >"$work/first/replicas"
+check live 'zombie_live'
+check standby '! zombie_live'
+check first 'zombie_live'
+check no-cluster '! (zombie_live) && [[ $( (zombie_live) 2>&1) == *"FAIL  the cluster does not say"* ]]'
+
+# The stack's .env holds every variable compose.yaml requires, each quoted as
+# it is; a value an env file cannot hold stops it.
+check stack-env '
+  TWENTY_APP_SECRET=app TWENTY_DB_PASSWORD=db TWENTY_TRUSTED_PROXY_SECRET='\''p$x'\'' TWENTY_BACKUP_AGE_RECIPIENT=age1x
+  unset GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET ANTHROPIC_API_KEY
+  env=$(stack_env "$(google_modes)" twenty:abc twenty-backup:def)
+  grep -Fqx "TRUSTED_PROXY_SECRET='\''p\$x'\''" <<<"$env"
+  grep -Fqx "TWENTY_LISTEN='\''$listen'\''" <<<"$env"
+  grep -Fqx "GMAIL_ENABLED='\''false'\''" <<<"$env"
+  grep -Fqx "AUTH_PASSWORD_ENABLED='\''true'\''" <<<"$env"
+  for name in $(grep -oE "\\$\\{[A-Z_]+:\\?" "$infra/prod/oci-arm/compose.yaml" | tr -d "\${:?" | sort -u); do
+    grep -q "^$name=" <<<"$env" || { echo "compose.yaml requires $name, which .env lacks"; exit 1; }
+  done
+  [[ -z $(ai_env) ]]
+  ANTHROPIC_API_KEY=key
+  [[ $(ai_env) == "ANTHROPIC_API_KEY='\''key'\''" ]]
+  TWENTY_APP_SECRET="a'\''b"
+  ! stack_env "$(google_modes)" twenty:abc twenty-backup:def >/dev/null 2>&1'
+
+# Of the registry's images, zombie's and oci-arm's of the newest three commits
+# stay, and the one zombie's server names after the cutover.
+mkdir "$work/prune"
+check prune '
+  c() { printf "%040d" "$1"; }
+  git() { for n in 6 5 4 3 2 1; do c $n; echo; done; }
+  inside() {
+    case "$*" in
+      *tags/list*) printf "{\"name\":\"x/twenty\",\"tags\":[\"%s\",\"%s-arm64\",\"%s-arm64\",\"%s-arm64\",\"%s-arm64\",\"%s\",\"%s-arm64\",\"buildcache\"]}" \
+        "$(c 1)" "$(c 1)" "$(c 2)" "$(c 3)" "$(c 4)" "$(c 5)" "$(c 6)" ;;
+      *DELETE*) echo "${*: -1}" | sed "s|.*/||" >>"$FAKE/deleted" ;;
+    esac
+  }
+  CM_CLUSTER_REGISTRY=registry.invalid/x
+  : >"$FAKE/deleted"
+  prune_images "$(c 6)" "$(c 1)" >/dev/null
+  [[ $(sort "$FAKE/deleted") == "$(printf "%s\n" "$(c 1)-arm64" "$(c 2)-arm64" "$(c 3)-arm64")" ]] || { cat "$FAKE/deleted"; exit 1; }
+  : >"$FAKE/deleted"
+  ! prune_images "$(c 9)" && [[ ! -s $FAKE/deleted ]]'
+
+# Zombie's images are pruned as soon as its release is live, before anything
+# on oci-arm can stop the run.
+check prune-before-oci-arm '
+  deploy=$infra/prod/deploy.sh
+  first_prune=$(grep -n "^ *prune_images " "$deploy" | head -n 1 | cut -d: -f1)
+  oci_arm=$(grep -n "^need SSH_PRIVATE_KEY" "$deploy" | cut -d: -f1)
+  live=$(grep -n "is live on zombie" "$deploy" | cut -d: -f1)
+  [[ -n $first_prune && -n $oci_arm && $live -lt $first_prune && $first_prune -lt $oci_arm ]]'
+
+# An image reaches oci-arm from the builder, streamed into docker load: neither
+# this run nor oci-arm asks the registry, and a registry that does not answer
+# stops it before anything is streamed.
+mkdir "$work/ship" "$work/ship-no-registry"
+ship_fakes='
+  started=" builder"
+  sleep() { :; }
+  on_host() {
+    echo "on_host $*" >>"$FAKE/calls"
+    case "$*" in
+      *"docker image inspect twenty:abc >/dev/null 2>&1") return 1 ;;
+      *"docker load"*) [[ $(cat) == "image of registry.invalid/x/twenty:abc-arm64 as twenty:abc" ]] ;;
+    esac
+  }
+  k() {
+    echo "k $*" >>"$FAKE/calls"
+    [[ $1 == exec && $2 == builder ]] && printf "image of %s as %s" "${*: -2:1}" "${*: -1}"
+  }
+  inside() { echo "inside $*" >>"$FAKE/calls"; [[ ! -f $FAKE/no-registry ]]; }
+  ssh() { echo "ssh $*" >>"$FAKE/calls"; return 1; }
+  : >"$FAKE/calls"'
+touch "$work/ship-no-registry/no-registry"
+check ship "$ship_fakes"'
+  ship_image registry.invalid/x/twenty:abc-arm64 twenty:abc
+  grep -q "^inside curl .*http://registry.invalid/v2/x/twenty/manifests/abc-arm64$" "$FAKE/calls"
+  grep -q "^k exec builder " "$FAKE/calls" && grep -Fq -- "--opt platform=linux/arm64" "$FAKE/calls"
+  ! grep -q "^ssh " "$FAKE/calls"'
+check ship-no-registry "$ship_fakes"'
+  ! ship_image registry.invalid/x/twenty:abc-arm64 twenty:abc 2>"$FAKE/err"
+  grep -Fq "the registry does not answer for registry.invalid/x/twenty:abc-arm64" "$FAKE/err"
+  ! grep -q "^k exec builder" "$FAKE/calls"'
+
+# A signed-in read against a fake Twenty that answers as the real one would,
+# and checks what it is sent. Credentials never reach a command line.
+cat >"$work/bin/curl" <<'FAKE'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "$*" >>"$FAKE/calls"
+in=$( [[ " $* " == *" @- "* ]] && cat || true)
+url=${*: -1}
+case $url in
+*/metadata)
+  case $in in
+  *checkUserExists*) jq -nc --argjson member "$(cat "$FAKE/member")" '{data: {checkUserExists: {exists: $member, availableWorkspacesCount: (if $member then 1 else 0 end)}}}' ;;
+  *'"token":"login-token"'*) printf 'HTTP/1.1 200 OK\r\nSet-Cookie: __Host-twenty-session=session; Path=/; HttpOnly; Secure\r\n\r\n{"data":{"getAuthTokensFromLoginToken":{"__typename":"AuthTokens"}}}' ;;
+  *) [[ $in == *'Cookie: __Host-twenty-session=session'* && $* == *signOut* ]] && echo '{"data":{"signOut":true}}' ;;
+  esac ;;
+*/auth/trusted-proxy)
+  [[ $in == *$'X-Famiglia-User: member@example.invalid\nX-Famiglia-Key: proxy-secret'* ]] || exit 0
+  echo "member" >>"$FAKE/signed-in"
+  printf 'https://fam.fuli.dev/twenty/verify?loginToken=login-token' ;;
+*/graphql)
+  [[ $in == *$'Cookie: __Host-twenty-session=session\nOrigin: http://twenty.invalid:3000\n'* ]] && echo '{"data":{"workspaceMembers":{"totalCount":4}}}' ;;
+esac
+FAKE
+chmod +x "$work/bin/curl"
+mkdir "$work/member" "$work/stranger"
+echo true >"$work/member/member"
+echo false >"$work/stranger/member"
+read_as_validate='TWENTY_VALIDATE_USER=member@example.invalid TWENTY_TRUSTED_PROXY_SECRET=proxy-secret signed_in_read http://twenty.invalid:3000/twenty curl'
+check member "
+  out=\$($read_as_validate 2>&1)
+  grep -Fq 'the workspace has 4 members' <<<\"\$out\"
+  if grep -Fq 'not signed out' <<<\"\$out\"; then exit 1; fi
+  if grep -Eq 'proxy-secret|login-token|session=' \"\$FAKE/calls\"; then exit 1; fi"
+check stranger "
+  if $read_as_validate >/dev/null 2>&1; then exit 1; fi
+  [[ ! -e \$FAKE/signed-in ]]"
+
+# oci-arm runs the Postgres and Redis zombie runs, and backs up with that Postgres.
+check pins '
+  for repo in postgres redis; do
+    zombie=$(grep -oE "docker.io/library/$repo:[^ ]+" "$infra/prod/k8s/twenty.yaml" | sort -u)
+    [[ -n $zombie && $(grep -oE "docker.io/library/$repo:[^ ]+" "$infra/prod/oci-arm/compose.yaml") == "$zombie" ]]
+  done
+  grep -Fqx "FROM $(grep -oE "docker.io/library/postgres:[^ ]+" "$infra/prod/oci-arm/compose.yaml")" "$infra/prod/oci-arm/backup.Dockerfile"'
+
+if sh -n "$infra/prod/oci-arm/backup.sh"; then echo "ok    sh -n backup.sh"; else failures=$((failures + 1)); fi
+
+((failures == 0)) || { echo "$failures of lib.sh's tests failed" >&2; exit 1; }

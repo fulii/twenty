@@ -1,0 +1,47 @@
+# A pod cutover.sh starts to read the attachments (the claim twenty-storage)
+# after the server and the worker are at zero replicas, and removes again.
+# Read-only: zombie keeps its files as the way back.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: storage
+  labels:
+    app.kubernetes.io/name: storage
+spec:
+  restartPolicy: Never
+  # A stopped run cannot remove it; this ends it.
+  activeDeadlineSeconds: 3600
+  terminationGracePeriodSeconds: 1
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  # Where the claim's volume is: the server's node, the Mac mini.
+  nodeSelector:
+    homelab.fuli.dev/purpose: amd64-service
+  tolerations:
+    - key: homelab.fuli.dev/amd64-service
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: tar
+      image: docker.io/library/busybox:1.38.0-musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6
+      command: [sleep, "3600"]
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {memory: 128Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      volumeMounts:
+        - {name: storage, mountPath: /storage, readOnly: true}
+  volumes:
+    - name: storage
+      persistentVolumeClaim: {claimName: twenty-storage, readOnly: true}

@@ -2,18 +2,24 @@
 # Base image
 # ===========================================================================
 
-FROM node:26.13.1-alpine3.23@sha256:39d8c143e60e99ae98f014bebea1e72fc96d3c9bdf9504bc3a27af5c05bfa39f AS node-base
+# fulii/twenty: the build stages run on the builder's own platform, so an arm64
+# image cross-builds without emulating the JS builds (infra/README.md, oci-arm).
+FROM --platform=$BUILDPLATFORM node:26.13.1-alpine3.23@sha256:39d8c143e60e99ae98f014bebea1e72fc96d3c9bdf9504bc3a27af5c05bfa39f AS node-build-base
 
 # Node 26 images no longer bundle Yarn; run the release pinned in .yarnrc.yml.
 RUN printf '%s\n' '#!/bin/sh' 'exec node "/app/$(sed -n "s/^yarnPath: //p" /app/.yarnrc.yml)" "$@"' \
       > /usr/local/bin/yarn && \
     chmod +x /usr/local/bin/yarn
 
+FROM node:26.13.1-alpine3.23@sha256:39d8c143e60e99ae98f014bebea1e72fc96d3c9bdf9504bc3a27af5c05bfa39f AS node-base
+
+COPY --from=node-build-base /usr/local/bin/yarn /usr/local/bin/yarn
+
 # ===========================================================================
 # Dependency stages
 # ===========================================================================
 
-FROM node-base AS front-deps
+FROM node-build-base AS front-deps
 
 WORKDIR /app
 
@@ -31,7 +37,7 @@ COPY ./packages/twenty-client-sdk/package.json /app/packages/twenty-client-sdk/
 RUN yarn workspaces focus twenty-monorepo twenty-front twenty-front-component-renderer twenty-ui twenty-shared twenty-sdk twenty-client-sdk && yarn cache clean && npx nx reset
 
 
-FROM node-base AS server-deps
+FROM node-build-base AS server-deps
 
 WORKDIR /app
 
@@ -68,7 +74,16 @@ RUN npx nx run twenty-server:build
 RUN find /app/packages/twenty-server/dist -name '*.d.ts' -delete \
  && rm -rf /app/packages/twenty-server/dist/packages/twenty-server/test
 
-RUN yarn workspaces focus --production twenty-emails twenty-shared twenty-client-sdk twenty-server
+# fulii/twenty: a cross-build installs the target's native packages; no install
+# script runs (enableScripts: false), so nothing here executes them.
+ARG BUILDPLATFORM
+ARG TARGETPLATFORM
+ARG TARGETARCH
+RUN if [ "$TARGETPLATFORM" != "$BUILDPLATFORM" ]; then \
+      yarn config set supportedArchitectures --json \
+        "{\"os\":[\"linux\"],\"cpu\":[\"$(echo "$TARGETARCH" | sed 's/^amd64$/x64/')\"],\"libc\":[\"musl\"]}"; \
+    fi && \
+    yarn workspaces focus --production twenty-emails twenty-shared twenty-client-sdk twenty-server
 
 
 FROM front-deps AS twenty-front-build
